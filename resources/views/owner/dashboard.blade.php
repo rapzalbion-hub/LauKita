@@ -1,4 +1,4 @@
-<x-dashboard-layout title="Dashboard" subtitle="Ringkasan operasional AyamQu Catering ({{ $periodTitle }}: {{ $periodSubtitle }}).">
+<x-dashboard-layout title="Dashboard" subtitle="Ringkasan operasional LauKita Catering ({{ $periodTitle }}: {{ $periodSubtitle }}).">
     <x-slot:headerActions>
         <div class="flex flex-wrap items-center gap-2">
             <form method="GET" action="{{ route('owner.dashboard') }}" class="flex items-center gap-2">
@@ -268,7 +268,7 @@
                         {
                             label: 'Minggu Ini',
                             data: @json($currentWeekData),
-                            borderColor: '#15803D',
+                            borderColor: '#8A5032',
                             backgroundColor: 'rgba(21, 128, 61, 0.12)',
                             borderWidth: 2.5,
                             tension: 0.3,
@@ -277,7 +277,7 @@
                         {
                             label: 'Minggu Lalu',
                             data: @json($previousWeekData),
-                            borderColor: '#0284C7',
+                            borderColor: '#3B82F6',
                             backgroundColor: 'transparent',
                             borderWidth: 2,
                             borderDash: [4, 4],

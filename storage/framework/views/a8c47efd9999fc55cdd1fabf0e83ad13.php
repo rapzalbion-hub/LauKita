@@ -1,13 +1,13 @@
 <?php if (isset($component)) { $__componentOriginal895f6ef515592ffd4805667c75b9d7a7 = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginal895f6ef515592ffd4805667c75b9d7a7 = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard-layout','data' => ['title' => 'Dashboard','subtitle' => 'Ringkasan operasional AyamQu Catering ('.e($periodTitle).': '.e($periodSubtitle).').']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.dashboard-layout','data' => ['title' => 'Dashboard','subtitle' => 'Ringkasan operasional LauKita Catering ('.e($periodTitle).': '.e($periodSubtitle).').']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
 <?php $component->withName('dashboard-layout'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
 <?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['title' => 'Dashboard','subtitle' => 'Ringkasan operasional AyamQu Catering ('.e($periodTitle).': '.e($periodSubtitle).').']); ?>
+<?php $component->withAttributes(['title' => 'Dashboard','subtitle' => 'Ringkasan operasional LauKita Catering ('.e($periodTitle).': '.e($periodSubtitle).').']); ?>
      <?php $__env->slot('headerActions', null, []); ?> 
         <div class="flex flex-wrap items-center gap-2">
             <form method="GET" action="<?php echo e(route('owner.dashboard')); ?>" class="flex items-center gap-2">
@@ -320,7 +320,7 @@
                         {
                             label: 'Minggu Ini',
                             data: <?php echo json_encode($currentWeekData, 15, 512) ?>,
-                            borderColor: '#15803D',
+                            borderColor: '#8A5032',
                             backgroundColor: 'rgba(21, 128, 61, 0.12)',
                             borderWidth: 2.5,
                             tension: 0.3,
@@ -329,7 +329,7 @@
                         {
                             label: 'Minggu Lalu',
                             data: <?php echo json_encode($previousWeekData, 15, 512) ?>,
-                            borderColor: '#0284C7',
+                            borderColor: '#3B82F6',
                             backgroundColor: 'transparent',
                             borderWidth: 2,
                             borderDash: [4, 4],

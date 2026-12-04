@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Laporan {{ strtoupper($reportType) }} AyamQu Catering</title>
+    <title>Laporan {{ strtoupper($reportType) }} LauKita Catering</title>
     <style>
         body { font-family: DejaVu Sans, Arial, sans-serif; color: #0f172a; font-size: 12px; margin: 24px; }
         .header { border-bottom: 2px solid #14532d; padding-bottom: 10px; margin-bottom: 16px; }
@@ -14,7 +14,7 @@
 </head>
 <body>
     <div class="header">
-        <h2 style="margin:0;color:#14532d;">{{ \App\Models\Setting::getValue('business_name', 'AyamQu Catering') }} - LAPORAN {{ strtoupper(str_replace('_', ' ', $reportType)) }}</h2>
+        <h2 style="margin:0;color:#14532d;">{{ \App\Models\Setting::getValue('business_name', 'LauKita Catering') }} - LAPORAN {{ strtoupper(str_replace('_', ' ', $reportType)) }}</h2>
         <div>Periode: {{ $startDate }} s/d {{ $endDate }}</div>
     </div>
 

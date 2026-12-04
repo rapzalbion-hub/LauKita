@@ -9,31 +9,23 @@
 <?php endif; ?>
 <?php $component->withAttributes(['title' => 'Hidangan Lezat, Acara Lebih Berkesan']); ?>
     <div data-home-animations>
-        <!-- Hero Banner menggunakan gambar halaman utama.webp sesuai Prototype Website Pelanggan - Home -->
-        <section class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
-            <div data-gsap-hero-box class="relative overflow-hidden rounded-2xl bg-forest-950 text-white shadow-lg">
-                <!-- Hero Image dengan fetchpriority="high" sesuai R-40 & Scrim kontras tinggi sesuai R-25 -->
-                <img src="<?php echo e(asset('images/hero-banner.webp')); ?>"
-                     alt="Hidangan Nasi Box AyamQu Catering"
-                     width="1200"
-                     height="540"
-                     fetchpriority="high"
-                     class="absolute inset-0 h-full w-full object-cover object-right">
-                <div class="absolute inset-0 bg-gradient-to-r from-forest-950/95 via-forest-900/85 to-forest-950/25" aria-hidden="true"></div>
+        <section class="mx-auto max-w-6xl px-4 pt-5 sm:px-6 sm:pt-7">
+            <div data-gsap-hero-box class="relative isolate min-h-[520px] overflow-hidden rounded-2xl border border-slate-200 bg-dark-brown sm:min-h-[560px]">
+                <img src="<?php echo e(asset('images/halamanutama.webp')); ?>"
+                     alt="Ayam bakar dengan nasi dan sayur untuk hidangan acara"
+                     width="1680" height="945" fetchpriority="high"
+                     class="absolute inset-0 -z-20 h-full w-full object-cover object-[66%_center]">
+                <div aria-hidden="true" class="absolute inset-0 -z-10 bg-gradient-to-r from-dark-brown/85 via-dark-brown/60 to-dark-brown/10"></div>
 
-                <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 items-center min-h-[340px] sm:min-h-[380px]">
-                    <div class="p-6 sm:p-10 lg:col-span-7">
-                        <p data-gsap-hero class="text-sm font-semibold text-emerald-200">Catering untuk berbagai acara di Bojonegoro</p>
-                        <h1 data-gsap-hero class="mt-2 text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-tight">
-                            Hidangan Lezat,<br>Acara Lebih Berkesan
-                        </h1>
-                        <p data-gsap-hero class="mt-4 max-w-xl text-sm sm:text-base text-emerald-50 leading-relaxed">
-                            Pesan nasi kotak, ayam bakar utuh, dan tumpeng terbaik untuk acara Anda. Kapasitas produksi terjadwal hingga 300 box per hari dengan bahan segar pilihan.
-                        </p>
-                        <div data-gsap-hero class="mt-6 flex flex-wrap items-center gap-3">
-                            <a href="<?php echo e(route('checkout.index')); ?>" class="inline-flex items-center gap-2 rounded-xl bg-forest-600 px-6 py-3.5 text-sm font-bold text-white shadow-sm hover:bg-forest-500 min-h-[44px]">
-                                <span>Pesan Sekarang</span>
-                                <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+                <div class="flex min-h-[520px] max-w-2xl flex-col justify-center px-6 py-14 sm:min-h-[560px] sm:px-10 sm:py-16 lg:px-12">
+                    <h1 data-gsap-hero class="max-w-xl text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl lg:text-[2.75rem]">
+                        Hidangan rumahan untuk acara yang berarti.
+                    </h1>
+                    <p data-gsap-hero class="mt-4 max-w-prose text-sm leading-7 text-white sm:text-base">
+                        Pilih nasi kotak, ayam bakar utuh, atau tumpeng untuk acara Anda di Bojonegoro. Tentukan jadwal pengiriman dan pantau pesanan langsung dari website.
+                    </p>
+                    <div data-gsap-hero class="mt-6 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                        <a href="<?php echo e(route('menu.index')); ?>" class="btn-forest px-6">Lihat Menu <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'arrow-right','class' => 'h-4 w-4']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
 <?php $component->withName('icon'); ?>
@@ -52,25 +44,45 @@
 <?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>
-                            </a>
-                            <a href="<?php echo e(route('menu.index')); ?>" class="inline-flex items-center gap-2 rounded-xl border border-white/40 bg-forest-950/60 px-5 py-3.5 text-sm font-semibold text-white hover:bg-forest-900 min-h-[44px]">
-                                <span>Lihat Daftar Menu</span>
-                            </a>
-                        </div>
+<?php endif; ?></a>
+                        <a href="<?php echo e(route('checkout.index')); ?>" class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-white/80 bg-white px-5 py-2.5 text-sm font-semibold text-dark-brown transition-colors hover:bg-cream-100">Mulai Pesan</a>
                     </div>
                 </div>
+                <p class="absolute bottom-4 right-4 rounded-lg bg-cream-100/95 px-3 py-2 text-xs font-semibold text-dark-brown sm:bottom-6 sm:right-6 sm:text-sm">
+                    Sajian ayam bakar untuk meja acara keluarga
+                </p>
+            </div>
+        </section>
+
+        <section class="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10" aria-labelledby="proses-laukita-title">
+            <div class="mb-4">
+                <h2 id="proses-laukita-title" class="text-xl font-extrabold text-slate-900 sm:text-2xl">Dari dapur sampai ke acara</h2>
+                <p class="mt-1 text-sm text-slate-600">Pesanan disiapkan mengikuti jadwal produksi dan pengiriman.</p>
+            </div>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-5">
+                <figure class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <img src="<?php echo e(asset('images/bahanSegar.webp')); ?>" alt="Sayuran segar yang disiapkan untuk memasak" width="500" height="333" loading="lazy" class="h-40 w-full object-cover sm:h-44">
+                    <figcaption class="px-4 py-3 text-sm font-semibold text-slate-800">Bahan disiapkan untuk pesanan</figcaption>
+                </figure>
+                <figure class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <img src="<?php echo e(asset('images/prosesMemasak.webp')); ?>" alt="Juru masak menyiapkan hidangan di dapur" width="500" height="333" loading="lazy" class="h-40 w-full object-cover sm:h-44">
+                    <figcaption class="px-4 py-3 text-sm font-semibold text-slate-800">Hidangan dimasak di dapur</figcaption>
+                </figure>
+                <figure class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <img src="<?php echo e(asset('images/packingPesanan.webp')); ?>" alt="Pesanan katering sedang dikemas" width="500" height="333" loading="lazy" class="h-40 w-full object-cover sm:h-44">
+                    <figcaption class="px-4 py-3 text-sm font-semibold text-slate-800">Pesanan dikemas sebelum dikirim</figcaption>
+                </figure>
             </div>
         </section>
 
         <!-- Menu Favorit Section sesuai Prototype -->
-        <section class="mx-auto max-w-6xl px-4 pt-10 sm:px-6">
-            <div data-gsap-immediate class="flex items-center justify-between">
+        <section class="mx-auto max-w-6xl px-4 pt-8 sm:px-6 sm:pt-10">
+            <div data-gsap-immediate class="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Menu Favorit</h2>
                     <p class="text-sm text-slate-600">Pilihan paket nasi kotak dan tumpeng yang paling sering dipesan</p>
                 </div>
-                <a href="<?php echo e(route('menu.index')); ?>" class="inline-flex items-center gap-1.5 text-sm font-bold text-forest-800 hover:text-forest-900 min-h-[44px] px-2">
+                <a href="<?php echo e(route('menu.index')); ?>" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-forest-800 hover:text-forest-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700">
                     <span>Lihat Semua</span>
                     <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
@@ -97,7 +109,7 @@
 
             <div data-gsap-stagger-group class="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
                 <?php $__empty_1 = true; $__currentLoopData = $featuredProducts; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $product): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-                    <article data-gsap-stagger-item class="group card-surface flex flex-col overflow-hidden transition-shadow hover:shadow-md">
+                    <article data-gsap-stagger-item class="group card-surface flex flex-col overflow-hidden transition-colors hover:border-terracotta">
                         <a href="<?php echo e(route('menu.show', $product->slug)); ?>" class="block overflow-hidden">
                             <?php if (isset($component)) { $__componentOriginalf4497eb02c7fde9c7eeb08c992ad970e = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalf4497eb02c7fde9c7eeb08c992ad970e = $attributes; } ?>
@@ -143,7 +155,7 @@
                             </p>
 
                             <?php if(!$product->uses_rice): ?>
-                                <p class="mt-1 text-xs font-bold text-amber-800">Tanpa Nasi (1 Ekor Ayam Bakar Utuh)</p>
+                                    <p class="mt-2 inline-flex w-fit rounded-md border border-amber-300 bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-900">Tanpa Nasi &middot; 1 Ekor Ayam Bakar Utuh</p>
                             <?php endif; ?>
 
                             <div class="mt-auto pt-4 flex items-center justify-between border-t border-slate-100">
@@ -187,10 +199,11 @@
             <div class="card-surface p-6 sm:p-8">
                 <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
                     <div data-gsap-reveal>
-                        <h2 class="text-xl font-extrabold text-slate-900">Standar Layanan <?php echo e(\App\Models\Setting::getValue('business_name', 'AyamQu Catering')); ?></h2>
+                        <h2 class="text-xl font-extrabold text-slate-900">Standar Layanan <?php echo e(\App\Models\Setting::getValue('business_name', 'LauKita Catering')); ?></h2>
                         <p class="mt-2 text-sm text-slate-600 leading-relaxed">
                             Setiap pesanan diproduksi berdasarkan jadwal tanggal pengiriman yang terkunci di kalender dapur kami, memastikan bahan baku segar dan pengiriman tepat waktu.
                         </p>
+                        <img src="<?php echo e(asset('images/cateringAcara.webp')); ?>" alt="Area penyajian katering untuk acara" width="500" height="333" loading="lazy" class="mt-4 h-40 w-full rounded-xl object-cover">
                     </div>
 
                     <div data-gsap-stagger-group class="lg:col-span-2 grid grid-cols-1 gap-4 sm:grid-cols-2">

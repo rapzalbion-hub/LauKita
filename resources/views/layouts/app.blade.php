@@ -1,55 +1,28 @@
 <!DOCTYPE html>
-<html lang="id" class="scroll-smooth">
+<html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'NOVUSNINE') — Premium Streetwear</title>
-    <meta name="description" content="@yield('description', 'NOVUSNINE — Premium streetwear preorder platform. Limited drops, unlimited style.')">
-
-    {{-- Fonts --}}
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    {{-- Styles --}}
+    <title>@yield('title', 'Akun') - LauKita Catering</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-
-    @stack('styles')
 </head>
-<body class="bg-black text-white font-space antialiased">
-
-    {{-- Navbar --}}
-    @include('components.navbar')
-
-    {{-- Flash Messages --}}
-    @if(session('success'))
-        <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
-             class="fixed top-20 right-4 z-50 bg-green-500 text-black px-6 py-3 rounded-lg font-medium shadow-lg transition-all">
-            {{ session('success') }}
+<body class="min-h-screen bg-cream-100 text-slate-900">
+    <header class="border-b border-slate-200 bg-white">
+        <div class="mx-auto flex min-h-[72px] max-w-5xl items-center px-4 sm:px-6">
+            <a href="{{ route('home') }}" class="inline-flex min-h-11 items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700" aria-label="LauKita Catering, beranda">
+                <img src="{{ asset('images/logo.webp') }}" alt="LauKita Catering Lezat, Untuk Kita" width="380" height="254" class="h-16 w-auto max-w-[112px] object-contain">
+            </a>
         </div>
-    @endif
-
-    @if(session('error'))
-        <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, 4000)"
-             class="fixed top-20 right-4 z-50 bg-red-600 text-white px-6 py-3 rounded-lg font-medium shadow-lg transition-all">
-            {{ session('error') }}
+    </header>
+    @isset($header)
+        <div class="border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+            <div class="mx-auto max-w-5xl">{{ $header }}</div>
         </div>
-    @endif
-
-    {{-- Main Content --}}
-    <main>
+    @endisset
+    <main class="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
+        {{ $slot ?? '' }}
         @yield('content')
     </main>
-
-    {{-- Footer --}}
-    @include('components.footer')
-
-    {{-- Scripts --}}
-    <script>
-        // CSRF for all AJAX requests
-        window.CSRF_TOKEN = '{{ csrf_token() }}';
-    </script>
-    @stack('scripts')
 </body>
 </html>

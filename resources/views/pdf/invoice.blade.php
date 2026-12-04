@@ -16,7 +16,7 @@
 </head>
 <body>
     <div class="header">
-        <div class="title">{{ \App\Models\Setting::getValue('business_name', 'AyamQu Catering') }}</div>
+        <div class="title">{{ \App\Models\Setting::getValue('business_name', 'LauKita Catering') }}</div>
         <div>{{ \App\Models\Setting::getValue('business_address', 'Bojonegoro') }} | WA: {{ \App\Models\Setting::getValue('business_whatsapp', '081234567801') }}</div>
         <h2 style="margin: 8px 0 0 0;">INVOICE / NOTA PESANAN: {{ $order->order_number }}</h2>
     </div>

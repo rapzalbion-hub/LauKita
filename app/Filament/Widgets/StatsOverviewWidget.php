@@ -14,11 +14,10 @@ class StatsOverviewWidget extends BaseWidget
     protected static ?int $sort = 1;
     protected function getStats(): array
     {
-        $totalRevenue = Payment::where('status', 'approved')->sum('amount');
+        $totalRevenue = Payment::where('verification_status', 'verified')->sum('amount');
         $totalOrders  = Order::count();
-        $pending      = Payment::where('status', 'pending')->count();
-        $activePreorder = Product::active()->whereNotNull('preorder_deadline')
-            ->where('preorder_deadline', '>', now())->count();
+        $pending = Payment::where('verification_status', 'pending')->count();
+        $activeProducts = Product::where('is_active', true)->count();
 
         return [
             Stat::make('Total Pesanan', $totalOrders)
@@ -26,8 +25,8 @@ class StatsOverviewWidget extends BaseWidget
                 ->descriptionIcon('heroicon-m-clipboard-document-list')
                 ->color('primary'),
 
-            Stat::make('Total Revenue', 'Rp ' . number_format($totalRevenue, 0, ',', '.'))
-                ->description('Pembayaran approved')
+            Stat::make('Pembayaran Terverifikasi', 'Rp ' . number_format($totalRevenue, 0, ',', '.'))
+                ->description('Total pembayaran yang sudah diverifikasi')
                 ->descriptionIcon('heroicon-m-banknotes')
                 ->color('success'),
 
@@ -36,10 +35,9 @@ class StatsOverviewWidget extends BaseWidget
                 ->descriptionIcon('heroicon-m-clock')
                 ->color('warning'),
 
-            Stat::make('Preorder Aktif', $activePreorder)
-                ->description('Produk preorder berjalan')
-                ->descriptionIcon('heroicon-m-fire')
-                ->color('danger'),
+            Stat::make('Produk Aktif', $activeProducts)
+                ->description('Menu yang tersedia untuk dipesan')
+                ->descriptionIcon('heroicon-m-cake'),
         ];
     }
 }

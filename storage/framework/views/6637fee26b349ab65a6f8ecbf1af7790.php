@@ -33,7 +33,7 @@
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?>
                 </span>
-                <h1 class="mt-4 text-xl font-extrabold text-slate-900">Masuk ke <?php echo e(\App\Models\Setting::getValue('business_name', 'AyamQu Catering')); ?></h1>
+                <h1 class="mt-4 text-xl font-extrabold text-slate-900">Masuk ke <?php echo e(\App\Models\Setting::getValue('business_name', 'LauKita Catering')); ?></h1>
                 <p class="mt-1 text-sm text-slate-600">Masuk untuk mengelola operasional atau melihat riwayat pesanan Anda.</p>
             </div>
 
@@ -41,7 +41,7 @@
                 <?php echo csrf_field(); ?>
                 <div>
                     <label for="email" class="block text-sm font-semibold text-slate-800 mb-1">Alamat Email</label>
-                    <input type="email" id="email" name="email" value="<?php echo e(old('email')); ?>" required autofocus placeholder="nama@ayamqu.id" class="input-catering">
+                    <input type="email" id="email" name="email" value="<?php echo e(old('email')); ?>" required autofocus placeholder="email@domain.com" class="input-catering">
                 </div>
 
                 <div>
@@ -70,25 +70,25 @@
                             @click="document.getElementById('email').value='owner@ayamqu.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
                         <span class="block font-bold text-forest-900">Owner</span>
-                        <span class="text-[11px] text-slate-600">owner@ayamqu.id</span>
+                        <span class="text-[11px] text-slate-600">Akun Owner</span>
                     </button>
                     <button type="button"
                             @click="document.getElementById('email').value='dapur@ayamqu.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
                         <span class="block font-bold text-forest-900">Juru Masak</span>
-                        <span class="text-[11px] text-slate-600">dapur@ayamqu.id</span>
+                        <span class="text-[11px] text-slate-600">Akun Dapur</span>
                     </button>
                     <button type="button"
                             @click="document.getElementById('email').value='karyawan1@ayamqu.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
                         <span class="block font-bold text-forest-900">Karyawan 1 (Belanja)</span>
-                        <span class="text-[11px] text-slate-600">karyawan1@ayamqu.id</span>
+                        <span class="text-[11px] text-slate-600">Akun Karyawan</span>
                     </button>
                     <button type="button"
                             @click="document.getElementById('email').value='pelanggan@ayamqu.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
                         <span class="block font-bold text-forest-900">Pelanggan</span>
-                        <span class="text-[11px] text-slate-600">pelanggan@ayamqu.id</span>
+                        <span class="text-[11px] text-slate-600">Akun Pelanggan</span>
                     </button>
                 </div>
             </div>

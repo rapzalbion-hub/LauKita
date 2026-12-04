@@ -16,26 +16,22 @@ class LatestOrdersWidget extends BaseWidget
     public function table(Table $table): Table
     {
         return $table
-            ->query(Order::with(['user'])->latest()->limit(8))
+            ->query(Order::latest()->limit(8))
             ->columns([
-                Tables\Columns\TextColumn::make('invoice')->label('Invoice')->copyable(),
-                Tables\Columns\TextColumn::make('user.name')->label('Pelanggan'),
-                Tables\Columns\TextColumn::make('total')->label('Total')->money('IDR'),
+                Tables\Columns\TextColumn::make('order_number')->label('Nomor Pesanan')->copyable(),
+                Tables\Columns\TextColumn::make('customer_name')->label('Pelanggan'),
+                Tables\Columns\TextColumn::make('total_amount')->label('Total')->money('IDR'),
                 Tables\Columns\BadgeColumn::make('status')
                     ->label('Status')
-                    ->formatStateUsing(fn ($state) => Order::STATUS_LABELS[$state] ?? $state)
+                    ->formatStateUsing(fn ($state) => Order::statusLabels()[$state] ?? $state)
                     ->colors([
-                        'success' => 'completed',
-                        'danger'  => 'cancelled',
-                        'warning' => fn ($state) => in_array($state, ['waiting_payment','waiting_lunas']),
-                        'info'    => 'waiting_verification',
+                        'success' => 'selesai',
+                        'danger' => fn ($state) => in_array($state, ['dibatalkan', 'ditolak'], true),
+                        'warning' => fn ($state) => in_array($state, ['menunggu_dp', 'dp_menunggu_verifikasi'], true),
+                        'info' => fn ($state) => in_array($state, ['dalam_produksi', 'packing', 'siap_dikirim', 'dalam_pengiriman'], true),
                     ]),
                 Tables\Columns\TextColumn::make('created_at')->label('Tanggal')->dateTime('d M Y H:i'),
             ])
-            ->actions([
-                Tables\Actions\Action::make('view')
-                    ->url(fn (Order $record) => route('filament.admin.resources.orders.view', $record))
-                    ->icon('heroicon-o-eye'),
-            ]);
+            ->defaultSort('created_at', 'desc');
     }
 }

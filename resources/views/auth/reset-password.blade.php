@@ -1,36 +1,30 @@
 @extends('layouts.guest')
-@section('title', 'Reset Password')
+@section('title', 'Atur Ulang Kata Sandi')
 
 @section('content')
-<div>
-    <h2 class="font-bebas text-4xl tracking-wider text-white mb-2">Reset Password</h2>
-    <p class="text-white/40 text-sm mb-8">Masukkan password baru kamu.</p>
+    <h1 class="text-2xl font-extrabold text-slate-900">Atur ulang kata sandi</h1>
+    <p class="mt-2 text-sm leading-relaxed text-slate-600">Buat kata sandi baru untuk akunmu.</p>
 
-    <form method="POST" action="{{ route('password.store') }}" class="space-y-5">
+    <form method="POST" action="{{ route('password.store') }}" class="mt-6 space-y-5">
         @csrf
         <input type="hidden" name="token" value="{{ $request->route('token') }}">
 
         <div>
-            <label class="block text-white/70 text-xs font-medium tracking-wider uppercase mb-2">Email</label>
-            <input type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus
-                   class="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-red-500 transition @error('email') border-red-500 @enderror">
-            @error('email') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+            <label for="email" class="mb-1 block text-sm font-semibold text-slate-800">Alamat email</label>
+            <input id="email" type="email" name="email" value="{{ old('email', $request->email) }}" required autofocus autocomplete="email"
+                   class="input-catering @error('email') border-red-600 @enderror">
+            @error('email') <p class="mt-1 text-sm font-medium text-red-800">{{ $message }}</p> @enderror
         </div>
         <div>
-            <label class="block text-white/70 text-xs font-medium tracking-wider uppercase mb-2">Password Baru</label>
-            <input type="password" name="password" required
-                   class="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-red-500 transition @error('password') border-red-500 @enderror">
-            @error('password') <p class="text-red-400 text-xs mt-1">{{ $message }}</p> @enderror
+            <label for="password" class="mb-1 block text-sm font-semibold text-slate-800">Kata sandi baru</label>
+            <input id="password" type="password" name="password" required autocomplete="new-password"
+                   class="input-catering @error('password') border-red-600 @enderror">
+            @error('password') <p class="mt-1 text-sm font-medium text-red-800">{{ $message }}</p> @enderror
         </div>
         <div>
-            <label class="block text-white/70 text-xs font-medium tracking-wider uppercase mb-2">Konfirmasi Password</label>
-            <input type="password" name="password_confirmation" required
-                   class="w-full bg-white/5 border border-white/10 text-white px-4 py-3 text-sm focus:outline-none focus:border-red-500 transition">
+            <label for="password_confirmation" class="mb-1 block text-sm font-semibold text-slate-800">Ulangi kata sandi baru</label>
+            <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password" class="input-catering">
         </div>
-        <button type="submit"
-                class="w-full bg-red-600 hover:bg-red-700 text-white py-4 font-bold tracking-widest uppercase text-sm transition-colors">
-            Reset Password
-        </button>
+        <button type="submit" class="btn-forest min-h-11 w-full">Simpan kata sandi baru</button>
     </form>
-</div>
 @endsection

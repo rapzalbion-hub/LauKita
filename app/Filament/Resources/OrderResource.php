@@ -4,15 +4,13 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\OrderResource\Pages;
 use App\Models\Order;
-use App\Models\Notification;
-use Filament\Forms;
 use Filament\Forms\Form;
-use Filament\Infolists;
+use Filament\Infolists\Components\Section;
+use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Infolist;
 use Filament\Resources\Resource;
 use Filament\Tables;
 use Filament\Tables\Table;
-use Filament\Notifications\Notification as FilamentNotification;
 
 class OrderResource extends Resource
 {
@@ -24,177 +22,97 @@ class OrderResource extends Resource
 
     public static function form(Form $form): Form
     {
-        return $form->schema([
-            Forms\Components\Section::make('Update Status')->schema([
-                Forms\Components\Select::make('status')
-                    ->label('Status Pesanan')
-                    ->options(Order::STATUS_LABELS)
-                    ->required(),
-                Forms\Components\TextInput::make('tracking_number')
-                    ->label('Nomor Resi'),
-                Forms\Components\TextInput::make('courier')
-                    ->label('Kurir (JNE, JET, SiCepat, dll)'),
-            ])->columns(3),
-        ]);
+        return $form->schema([]);
     }
 
     public static function infolist(Infolist $infolist): Infolist
     {
         return $infolist->schema([
-            Infolists\Components\Section::make('Detail Pesanan')->schema([
-                Infolists\Components\TextEntry::make('invoice')->label('Invoice'),
-                Infolists\Components\TextEntry::make('user.name')->label('Pelanggan'),
-                Infolists\Components\TextEntry::make('user.phone')->label('No. HP'),
-                Infolists\Components\TextEntry::make('status')
-                    ->label('Status')
+            Section::make('Detail Pesanan')->schema([
+                TextEntry::make('order_number')->label('Nomor Pesanan')->copyable(),
+                TextEntry::make('customer_name')->label('Pelanggan'),
+                TextEntry::make('customer_whatsapp')->label('WhatsApp'),
+                TextEntry::make('delivery_date')->label('Tanggal Kirim')->date('d M Y'),
+                TextEntry::make('delivery_time')->label('Waktu Kirim'),
+                TextEntry::make('delivery_address')->label('Alamat')->columnSpanFull(),
+                TextEntry::make('status')
+                    ->label('Status Pesanan')
                     ->badge()
-                    ->color(fn ($record) => match($record->status) {
-                        'completed'            => 'success',
-                        'cancelled'            => 'danger',
-                        'waiting_payment'      => 'warning',
-                        'waiting_verification' => 'info',
-                        default                => 'gray',
-                    }),
-                Infolists\Components\TextEntry::make('payment_type')->label('Tipe Bayar'),
-                Infolists\Components\TextEntry::make('total')
-                    ->label('Total')
-                    ->money('IDR'),
-                Infolists\Components\TextEntry::make('dp_amount')
-                    ->label('DP')
-                    ->money('IDR'),
-                Infolists\Components\TextEntry::make('remaining_payment')
-                    ->label('Sisa Bayar')
-                    ->money('IDR'),
-                Infolists\Components\TextEntry::make('deadline_payment')
-                    ->label('Deadline Pelunasan')
-                    ->dateTime('d M Y'),
-                Infolists\Components\TextEntry::make('tracking_number')->label('No. Resi'),
-                Infolists\Components\TextEntry::make('courier')->label('Kurir'),
-            ])->columns(3),
+                    ->formatStateUsing(fn ($state) => Order::statusLabels()[$state] ?? $state),
+                TextEntry::make('payment_status')
+                    ->label('Status Pembayaran')
+                    ->badge()
+                    ->formatStateUsing(fn ($state) => Order::paymentStatusLabels()[$state] ?? $state),
+                TextEntry::make('total_boxes')->label('Jumlah Box'),
+                TextEntry::make('total_tumpeng')->label('Jumlah Tumpeng'),
+                TextEntry::make('total_amount')->label('Total')->money('IDR'),
+                TextEntry::make('paid_amount')->label('Sudah Dibayar')->money('IDR'),
+                TextEntry::make('remaining_amount')->label('Sisa Pembayaran')->money('IDR'),
+                TextEntry::make('notes')->label('Catatan Pelanggan')->columnSpanFull(),
+                TextEntry::make('owner_notes')->label('Catatan Owner')->columnSpanFull(),
+            ])->columns(2),
         ]);
     }
 
     public static function table(Table $table): Table
     {
-        return $table->columns([
-            Tables\Columns\TextColumn::make('invoice')
-                ->label('Invoice')
-                ->searchable()
-                ->copyable(),
-            Tables\Columns\TextColumn::make('user.name')
-                ->label('Pelanggan')
-                ->searchable()
-                ->sortable(),
-            Tables\Columns\TextColumn::make('total')
-                ->label('Total')
-                ->money('IDR')
-                ->sortable(),
-            Tables\Columns\BadgeColumn::make('status')
-                ->label('Status')
-                ->formatStateUsing(fn ($state) => Order::STATUS_LABELS[$state] ?? $state)
-                ->colors([
-                    'success' => 'completed',
-                    'danger'  => 'cancelled',
-                    'warning' => fn ($state) => in_array($state, ['waiting_payment', 'waiting_lunas']),
-                    'info'    => 'waiting_verification',
-                    'primary' => fn ($state) => in_array($state, ['production', 'packing']),
-                ]),
-            Tables\Columns\TextColumn::make('payment_type')
-                ->label('Tipe')
-                ->formatStateUsing(fn ($state) => strtoupper($state)),
-            Tables\Columns\TextColumn::make('created_at')
-                ->label('Tanggal')
-                ->dateTime('d M Y')
-                ->sortable(),
-        ])
-        ->filters([
-            Tables\Filters\SelectFilter::make('status')
-                ->label('Status')
-                ->options(Order::STATUS_LABELS),
-            Tables\Filters\SelectFilter::make('payment_type')
-                ->label('Tipe Bayar')
-                ->options(['full' => 'Full', 'dp' => 'DP']),
-        ])
-        ->actions([
-            Tables\Actions\ViewAction::make(),
-            Tables\Actions\EditAction::make()
-                ->after(function (Order $record) {
-                    // Notify user on ship
-                    if ($record->status === 'shipped') {
-                        Notification::send(
-                            $record->user_id,
-                            'Pesananmu Dikirim!',
-                            "Pesanan {$record->invoice} sedang dalam perjalanan. No. Resi: {$record->tracking_number}",
-                            route('user.orders.show', $record)
-                        );
-                    }
-                    if ($record->status === 'completed') {
-                        Notification::send(
-                            $record->user_id,
-                            'Pesanan Selesai',
-                            "Pesanan {$record->invoice} telah selesai. Terima kasih!",
-                        );
-                    }
-                }),
+        return $table
+            ->columns([
+                Tables\Columns\TextColumn::make('order_number')
+                    ->label('Nomor Pesanan')
+                    ->searchable()
+                    ->copyable(),
+                Tables\Columns\TextColumn::make('customer_name')
+                    ->label('Pelanggan')
+                    ->searchable()
+                    ->wrap(),
+                Tables\Columns\TextColumn::make('delivery_date')
+                    ->label('Tanggal Kirim')
+                    ->date('d M Y')
+                    ->sortable(),
+                Tables\Columns\TextColumn::make('total_amount')
+                    ->label('Total')
+                    ->money('IDR')
+                    ->sortable(),
+                Tables\Columns\BadgeColumn::make('status')
+                    ->label('Status Pesanan')
+                    ->formatStateUsing(fn ($state) => Order::statusLabels()[$state] ?? $state)
+                    ->colors([
+                        'success' => 'selesai',
+                        'danger' => fn ($state) => in_array($state, ['dibatalkan', 'ditolak'], true),
+                        'warning' => 'menunggu_dp',
+                        'info' => fn ($state) => in_array($state, ['dalam_produksi', 'packing', 'siap_dikirim', 'dalam_pengiriman'], true),
+                    ]),
+                Tables\Columns\TextColumn::make('payment_status')
+                    ->label('Pembayaran')
+                    ->formatStateUsing(fn ($state) => Order::paymentStatusLabels()[$state] ?? $state)
+                    ->wrap(),
+            ])
+            ->filters([
+                Tables\Filters\SelectFilter::make('status')
+                    ->options(Order::statusLabels()),
+            ])
+            ->actions([Tables\Actions\ViewAction::make()])
+            ->defaultSort('created_at', 'desc');
+    }
 
-            // ─── WA Reminder Button ───────────────────────────────
-            Tables\Actions\Action::make('wa_reminder')
-                ->label('Kirim Reminder WA')
-                ->icon('heroicon-o-chat-bubble-left-ellipsis')
-                ->color('success')
-                ->url(fn (Order $record): string => $record->getWhatsappReminderUrl())
-                ->openUrlInNewTab()
-                ->visible(fn (Order $record) => $record->status === 'waiting_lunas'),
-
-            // ─── WA Rejection Button ──────────────────────────────
-            Tables\Actions\Action::make('wa_rejection')
-                ->label('Kirim WA Penolakan')
-                ->icon('heroicon-o-chat-bubble-left-ellipsis')
-                ->color('danger')
-                ->form([
-                    Forms\Components\Textarea::make('rejection_reason')
-                        ->label('Alasan Penolakan')
-                        ->required()
-                        ->placeholder('Contoh: Bukti pembayaran tidak jelas / nominal tidak sesuai'),
-                ])
-                ->action(function (Order $record, array $data) {
-                    $url = $record->getWhatsappRejectionUrl($data['rejection_reason']);
-                    FilamentNotification::make()
-                        ->title('Link WA siap!')
-                        ->body('Buka tab baru untuk mengirim pesan.')
-                        ->success()
-                        ->send();
-                    // Redirect will be handled by returning URL
-                })
-                ->url(function (Order $record) {
-                    $lastPayment = $record->payments()->where('status', 'rejected')->latest()->first();
-                    return $lastPayment
-                        ? $record->getWhatsappRejectionUrl($lastPayment->rejection_reason ?? 'Bukti pembayaran tidak valid')
-                        : null;
-                })
-                ->openUrlInNewTab()
-                ->visible(fn (Order $record) => $record->payments()->where('status', 'rejected')->exists()),
-        ])
-        ->bulkActions([
-            Tables\Actions\BulkActionGroup::make([
-                Tables\Actions\DeleteBulkAction::make(),
-            ]),
-        ])
-        ->defaultSort('created_at', 'desc');
+    public static function getRelations(): array
+    {
+        return [];
     }
 
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListOrders::route('/'),
-            'view'   => Pages\ViewOrder::route('/{record}'),
-            'edit'   => Pages\EditOrder::route('/{record}/edit'),
+            'index' => Pages\ListOrders::route('/'),
+            'view' => Pages\ViewOrder::route('/{record}'),
         ];
     }
 
     public static function getNavigationBadge(): ?string
     {
-        return (string) Order::where('status', 'waiting_verification')->count() ?: null;
+        $count = Order::where('payment_status', 'dp_menunggu_verifikasi')->count();
+        return $count > 0 ? (string) $count : null;
     }
 
     public static function getNavigationBadgeColor(): string

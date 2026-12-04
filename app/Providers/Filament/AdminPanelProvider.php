@@ -28,9 +28,12 @@ class AdminPanelProvider extends PanelProvider
             ->id('admin')
             ->path('admin')
             ->login()
-            ->brandName('NOVUSNINE Admin')
+            ->brandName('LauKita Catering')
+            ->brandLogo(asset('images/logo.webp'))
+            ->brandLogoHeight('2.5rem')
+            ->font('Poppins')
             ->colors([
-                'primary' => Color::Red,
+                'primary' => Color::hex('#8A5032'),
             ])
 
             // Resources / Pages / Widgets

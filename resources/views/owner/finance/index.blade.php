@@ -153,13 +153,13 @@
                         {
                             label: 'Penjualan',
                             data: bars.map(b => b.revenue),
-                            backgroundColor: '#15803D',
+                            backgroundColor: '#2E7D32',
                             borderRadius: 6
                         },
                         {
                             label: 'Laba Kotor',
                             data: bars.map(b => b.gross_profit),
-                            backgroundColor: '#86EFAC',
+                            backgroundColor: '#A5D6A7',
                             borderRadius: 6
                         }
                     ]

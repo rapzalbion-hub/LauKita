@@ -1,4 +1,4 @@
-# AyamQu Catering - Aplikasi Web Manajemen Katering
+# LauKita Catering - Aplikasi Web Manajemen Katering
 
 Aplikasi web manajemen katering profesional dengan dukungan multi-role (**Owner**, **Juru Masak**, **Karyawan**, dan **Pelanggan**) menggunakan Laravel, PostgreSQL, Tailwind CSS, Chart.js, dan Lucide SVG Icons.
 

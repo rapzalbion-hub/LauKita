@@ -10,7 +10,7 @@
 
                 <div>
                     <label for="business_name" class="block text-xs font-bold text-slate-700 mb-1">Nama Katering</label>
-                    <input type="text" id="business_name" name="business_name" value="{{ \App\Models\Setting::getValue('business_name', 'AyamQu Catering') }}" required class="input-catering font-bold">
+                    <input type="text" id="business_name" name="business_name" value="{{ \App\Models\Setting::getValue('business_name', 'LauKita Catering') }}" required class="input-catering font-bold">
                 </div>
 
                 <div>

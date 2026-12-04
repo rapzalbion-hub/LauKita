@@ -4,7 +4,6 @@ namespace App\Filament\Resources;
 
 use App\Filament\Resources\ProductResource\Pages;
 use App\Models\Product;
-use App\Services\ImageUploadService;
 use Filament\Forms;
 use Filament\Forms\Form;
 use Filament\Resources\Resource;
@@ -24,119 +23,105 @@ class ProductResource extends Resource
     {
         return $form->schema([
             Forms\Components\Section::make('Informasi Produk')->schema([
-                Forms\Components\TextInput::make('title')
+                Forms\Components\TextInput::make('code')
+                    ->label('Kode Produk')
+                    ->required()
+                    ->maxLength(32)
+                    ->unique(Product::class, 'code', ignoreRecord: true),
+                Forms\Components\TextInput::make('name')
                     ->label('Nama Produk')
                     ->required()
+                    ->maxLength(255)
                     ->live(onBlur: true)
-                    ->afterStateUpdated(fn ($state, Forms\Set $set) =>
-                        $set('slug', Str::slug($state))
-                    ),
+                    ->afterStateUpdated(fn ($state, Forms\Set $set) => $set('slug', Str::slug($state))),
                 Forms\Components\TextInput::make('slug')
-                    ->label('Slug')
                     ->required()
+                    ->maxLength(255)
                     ->unique(Product::class, 'slug', ignoreRecord: true),
-                Forms\Components\RichEditor::make('description')
+                Forms\Components\Select::make('product_category_id')
+                    ->label('Kategori')
+                    ->relationship('category', 'name')
+                    ->searchable()
+                    ->preload()
+                    ->required(),
+                Forms\Components\Textarea::make('description')
                     ->label('Deskripsi')
+                    ->rows(3)
+                    ->columnSpanFull(),
+                Forms\Components\TagsInput::make('contents_list')
+                    ->label('Isi Menu')
+                    ->separator(',')
                     ->columnSpanFull(),
                 Forms\Components\TextInput::make('price')
                     ->label('Harga (Rp)')
                     ->numeric()
                     ->required()
                     ->prefix('Rp'),
-                Forms\Components\Select::make('status')
-                    ->label('Status')
-                    ->options([
-                        'active'      => 'Aktif',
-                        'inactive'    => 'Nonaktif',
-                        'coming_soon' => 'Coming Soon',
-                    ])
-                    ->default('active')
+                Forms\Components\TextInput::make('min_order')
+                    ->label('Minimum Pesanan')
+                    ->integer()
+                    ->minValue(1)
+                    ->default(1)
                     ->required(),
-                Forms\Components\DateTimePicker::make('preorder_deadline')
-                    ->label('Deadline Preorder')
-                    ->nullable(),
+                Forms\Components\TextInput::make('unit')
+                    ->label('Satuan')
+                    ->placeholder('box atau paket')
+                    ->required(),
+                Forms\Components\TextInput::make('capacity_people')
+                    ->label('Kapasitas Orang')
+                    ->integer()
+                    ->minValue(1),
+                Forms\Components\Toggle::make('counts_toward_box_capacity')
+                    ->label('Dihitung sebagai nasi box')
+                    ->default(true),
+                Forms\Components\Toggle::make('uses_rice')
+                    ->label('Menggunakan nasi'),
+                Forms\Components\Toggle::make('is_active')
+                    ->label('Tersedia untuk dipesan')
+                    ->default(true),
                 Forms\Components\Toggle::make('is_featured')
-                    ->label('Tampilkan di Featured'),
-            ])->columns(2),
-
-            Forms\Components\Section::make('Thumbnail')->schema([
-                Forms\Components\FileUpload::make('thumbnail')
-                    ->label('Foto Utama')
+                    ->label('Tampilkan di menu favorit'),
+                Forms\Components\FileUpload::make('photo_path')
+                    ->label('Foto Produk')
                     ->image()
+                    ->disk('public')
                     ->directory('products')
                     ->imageResizeMode('cover')
-                    ->imageCropAspectRatio('3:4')
-                    ->disk('public'),
-            ]),
-
-            Forms\Components\Section::make('Varian Produk')->schema([
-                Forms\Components\Repeater::make('variants')
-                    ->relationship()
-                    ->schema([
-                        Forms\Components\TextInput::make('size')->label('Ukuran')->required(),
-                        Forms\Components\TextInput::make('color')->label('Warna')->required(),
-                        Forms\Components\TextInput::make('stock')->label('Stok')->numeric()->default(0)->required(),
-                    ])
-                    ->columns(3)
-                    ->addActionLabel('Tambah Varian'),
-            ]),
+                    ->imageCropAspectRatio('4:3')
+                    ->columnSpanFull(),
+            ])->columns(2),
         ]);
     }
 
     public static function table(Table $table): Table
     {
         return $table->columns([
-            Tables\Columns\ImageColumn::make('thumbnail')
-                ->label('Foto')
-                ->disk('public')
-                ->height(60)
-                ->width(45),
-            Tables\Columns\TextColumn::make('title')
+            Tables\Columns\TextColumn::make('code')
+                ->label('Kode')
+                ->searchable()
+                ->sortable(),
+            Tables\Columns\TextColumn::make('name')
                 ->label('Nama Produk')
                 ->searchable()
                 ->sortable(),
+            Tables\Columns\TextColumn::make('category.name')
+                ->label('Kategori'),
             Tables\Columns\TextColumn::make('price')
                 ->label('Harga')
                 ->money('IDR')
                 ->sortable(),
-            Tables\Columns\BadgeColumn::make('status')
-                ->label('Status')
-                ->colors([
-                    'success' => 'active',
-                    'danger'  => 'inactive',
-                    'warning' => 'coming_soon',
-                ]),
-            Tables\Columns\IconColumn::make('is_featured')
-                ->label('Featured')
+            Tables\Columns\IconColumn::make('is_active')
+                ->label('Tersedia')
                 ->boolean(),
-            Tables\Columns\TextColumn::make('preorder_deadline')
-                ->label('Deadline')
-                ->dateTime('d M Y')
-                ->sortable(),
-            Tables\Columns\TextColumn::make('created_at')
-                ->label('Dibuat')
-                ->dateTime('d M Y')
-                ->sortable()
-                ->toggleable(isToggledHiddenByDefault: true),
+            Tables\Columns\IconColumn::make('is_featured')
+                ->label('Menu Favorit')
+                ->boolean(),
         ])
-        ->filters([
-            Tables\Filters\SelectFilter::make('status')
-                ->options([
-                    'active'      => 'Aktif',
-                    'inactive'    => 'Nonaktif',
-                    'coming_soon' => 'Coming Soon',
-                ]),
-        ])
-        ->actions([
-            Tables\Actions\EditAction::make(),
-            Tables\Actions\DeleteAction::make(),
-        ])
-        ->bulkActions([
-            Tables\Actions\BulkActionGroup::make([
-                Tables\Actions\DeleteBulkAction::make(),
-            ]),
-        ])
-        ->defaultSort('created_at', 'desc');
+            ->actions([
+                Tables\Actions\EditAction::make(),
+                Tables\Actions\DeleteAction::make(),
+            ])
+            ->defaultSort('id', 'desc');
     }
 
     public static function getRelations(): array
@@ -147,9 +132,9 @@ class ProductResource extends Resource
     public static function getPages(): array
     {
         return [
-            'index'  => Pages\ListProducts::route('/'),
+            'index' => Pages\ListProducts::route('/'),
             'create' => Pages\CreateProduct::route('/create'),
-            'edit'   => Pages\EditProduct::route('/{record}/edit'),
+            'edit' => Pages\EditProduct::route('/{record}/edit'),
         ];
     }
 }

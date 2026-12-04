@@ -1,0 +1,2 @@
+<img src="<?php echo e(asset('images/logo.webp')); ?>" alt="LauKita Catering Lezat, Untuk Kita" width="380" height="254" <?php echo e($attributes->merge(['class' => 'h-14 w-auto object-contain'])); ?>>
+<?php /**PATH C:\PROJECT\Katering\resources\views\components\application-logo.blade.php ENDPATH**/ ?>

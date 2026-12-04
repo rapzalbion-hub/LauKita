@@ -17,21 +17,16 @@
         'cancelled'            => 'Dibatalkan',
     ];
 
-    $classes = [
-        'waiting_payment'      => 'bg-yellow-500/10 text-yellow-400 border-yellow-500/20',
-        'waiting_verification' => 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-        'waiting_lunas'        => 'bg-orange-500/10 text-orange-400 border-orange-500/20',
-        'production'           => 'bg-purple-500/10 text-purple-400 border-purple-500/20',
-        'packing'              => 'bg-indigo-500/10 text-indigo-400 border-indigo-500/20',
-        'shipped'              => 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
-        'completed'            => 'bg-green-500/10 text-green-400 border-green-500/20',
-        'cancelled'            => 'bg-red-500/10 text-red-400 border-red-500/20',
-    ];
-
     $label = $labels[$status] ?? $status;
-    $class = $classes[$status] ?? 'bg-white/5 text-white/60 border-white/10';
+    $class = match ($status) {
+        'waiting_payment', 'waiting_lunas' => 'badge-amber',
+        'waiting_verification', 'production', 'packing', 'shipped' => 'badge-blue',
+        'completed' => 'badge-green',
+        'cancelled' => 'badge-red',
+        default => 'badge-slate',
+    };
 @endphp
 
-<span class="inline-flex items-center px-2.5 py-1 text-xs font-medium border rounded {{ $class }}">
+<span class="{{ $class }}">
     {{ $label }}
 </span>

@@ -12,7 +12,7 @@
 } ?>
 <?php unset($__defined_vars); ?>
 <?php
-    $appName = \App\Models\Setting::getValue('business_name', 'AyamQu Catering');
+    $appName = \App\Models\Setting::getValue('business_name', 'LauKita Catering');
     $user = auth()->user();
     $effectiveRole = $role ?? ($user?->role ?? 'owner');
 
@@ -67,7 +67,7 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
     <title><?php echo e($title); ?> - <?php echo e($appName); ?></title>
     <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
@@ -82,10 +82,10 @@
         <div x-show="sidebarOpen"
              @click="sidebarOpen = false"
              style="display: none;"
-             class="fixed inset-0 z-40 bg-slate-950/60 lg:hidden"
+             class="fixed inset-0 z-40 bg-forest-950/70 lg:hidden"
              aria-hidden="true"></div>
 
-        <!-- Deep Forest Green Sidebar (#14532D) sesuai Prototype -->
+        <!-- Sidebar gelap menjaga navigasi operasional terpisah dari area kerja. -->
         <aside id="internal-sidebar"
                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
                @keydown.escape.window="sidebarOpen = false"
@@ -95,7 +95,7 @@
             <!-- Brand Header -->
             <div class="flex items-center justify-between border-b border-forest-800 px-5 py-4">
                 <a href="<?php echo e(route('home')); ?>" class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400 text-forest-950 font-extrabold shadow-sm">
+                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-soft-orange text-forest-950 font-extrabold">
                         <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'chef','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
@@ -211,7 +211,7 @@
             <div class="border-t border-forest-800 bg-forest-950/50 p-4">
                 <div class="flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-200 text-xs font-extrabold text-forest-950">
+                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft-orange text-xs font-extrabold text-forest-950">
                             <?php echo e(strtoupper(substr($user?->name ?? 'U', 0, 2))); ?>
 
                         </span>
@@ -257,7 +257,7 @@
         <!-- Main Workspace Column -->
         <div class="flex flex-1 flex-col min-w-0 h-full overflow-hidden">
             <!-- Topbar -->
-            <header class="relative z-30 flex flex-wrap min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+            <header class="relative z-30 flex flex-wrap min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-cream-50 px-4 py-3 sm:px-6">
                 <div class="flex items-center gap-3">
                     <button type="button"
                             @click="sidebarOpen = true"

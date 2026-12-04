@@ -150,7 +150,7 @@
                     </div>
                     <div>
                         <label for="emp-email" class="block text-xs font-bold text-slate-700 mb-1">Email Login</label>
-                        <input type="email" id="emp-email" name="email" required placeholder="karyawan5@ayamqu.id" class="input-catering">
+                        <input type="email" id="emp-email" name="email" required placeholder="nama@domain.com" class="input-catering">
                     </div>
                     <div class="grid grid-cols-2 gap-3">
                         <div>

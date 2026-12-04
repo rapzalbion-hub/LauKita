@@ -1,68 +1,56 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<style>
-    body { font-family: Arial, sans-serif; background: #f4f4f4; margin: 0; padding: 0; }
-    .wrapper { max-width: 600px; margin: 40px auto; background: #fff; }
-    .header { background: #111; padding: 30px 40px; }
-    .brand { color: #fff; font-size: 24px; font-weight: 900; letter-spacing: 0.3em; }
-    .body { padding: 40px; }
-    .icon { width: 60px; height: 60px; background: #d1fae5; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; }
-    h1 { color: #111; font-size: 22px; text-align: center; margin-bottom: 12px; }
-    p { color: #555; line-height: 1.6; font-size: 14px; }
-    .info-box { background: #f9fafb; border: 1px solid #e5e7eb; border-left: 4px solid #10b981; padding: 16px 20px; margin: 20px 0; }
-    .info-box .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: #9ca3af; margin-bottom: 4px; }
-    .info-box .value { font-size: 14px; font-weight: 600; color: #111; }
-    .btn { display: block; width: fit-content; margin: 24px auto; background: #dc2626; color: #fff; padding: 14px 32px; text-decoration: none; font-weight: 700; letter-spacing: 0.05em; }
-    .footer { background: #f9fafb; padding: 20px 40px; text-align: center; font-size: 12px; color: #9ca3af; border-top: 1px solid #e5e7eb; }
-</style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { margin: 0; padding: 24px 12px; background: #FFF7EC; color: #402719; font-family: Poppins, Arial, sans-serif; }
+        .card { max-width: 600px; margin: 0 auto; overflow: hidden; border: 1px solid #EADCCB; border-radius: 16px; background: #fff; }
+        .header { padding: 20px 24px; background: #402719; }
+        .brand { color: #FFA261; font-size: 20px; font-weight: 700; }
+        .content { padding: 28px 24px; }
+        h1 { margin: 0 0 16px; font-size: 22px; }
+        p { color: #334155; font-size: 14px; line-height: 1.6; }
+        .detail { margin: 16px 0; padding: 14px; border: 1px solid #EADCCB; border-radius: 10px; background: #FFFBF6; }
+        .label { margin-bottom: 4px; color: #705B49; font-size: 11px; font-weight: 700; text-transform: uppercase; }
+        .value { color: #402719; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+        .button { display: inline-block; margin-top: 12px; padding: 13px 20px; border-radius: 8px; background: #8A5032; color: #fff !important; font-size: 14px; font-weight: 700; text-decoration: none; }
+        .footer { padding: 16px 24px; border-top: 1px solid #EADCCB; color: #705B49; font-size: 12px; text-align: center; }
+        @media (max-width: 420px) { .content { padding: 24px 18px; } .header { padding: 18px; } }
+    </style>
 </head>
 <body>
-<div class="wrapper">
-    <div class="header">
-        <div class="brand">NOVUSNINE</div>
-    </div>
-    <div class="body">
-        <div style="text-align:center; margin-bottom:24px;">
-            <div style="width:60px;height:60px;background:#d1fae5;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;">
-                <span style="font-size:28px;">✅</span>
+    <div class="card">
+        <div class="header">
+            <strong class="brand">LauKita Catering</strong>
+        </div>
+        <div class="content">
+            <h1>Pembayaran sudah diverifikasi</h1>
+            <p>Halo {{ $order->customer_name }}, pembayaran untuk pesananmu sudah kami verifikasi.</p>
+            <div class="detail">
+                <div class="label">Nomor Pesanan</div>
+                <div class="value">{{ $order->order_number }}</div>
             </div>
+            <div class="detail">
+                <div class="label">Total Pesanan</div>
+                <div class="value">Rp{{ number_format((float) $order->total_amount, 0, ',', '.') }}</div>
+            </div>
+            <div class="detail">
+                <div class="label">Sudah Dibayar</div>
+                <div class="value">Rp{{ number_format((float) $order->paid_amount, 0, ',', '.') }}</div>
+            </div>
+            @if($order->remaining_amount > 0)
+                <p>Sisa pembayaran: <strong>Rp{{ number_format((float) $order->remaining_amount, 0, ',', '.') }}</strong>.</p>
+            @else
+                <p>Pesananmu siap dilanjutkan ke tahap produksi sesuai jadwal.</p>
+            @endif
+            <a class="button" href="{{ route('tracking.index', ['order_number' => $order->order_number, 'whatsapp' => $order->customer_whatsapp]) }}">Lihat status pesanan</a>
         </div>
-        <h1>Pembayaran Disetujui!</h1>
-        <p>Halo <strong>{{ $order->user->name }}</strong>,</p>
-        <p>Pembayaran kamu untuk pesanan berikut telah <strong>diverifikasi dan disetujui</strong> oleh tim kami.</p>
-
-        <div class="info-box">
-            <div class="label">Invoice</div>
-            <div class="value">{{ $order->invoice }}</div>
+        <div class="footer">
+            <strong>LauKita Catering</strong> &middot; Katering Bojonegoro<br>
+            Email ini dikirim otomatis. Jangan balas email ini.
         </div>
-        <div class="info-box">
-            <div class="label">Status Pembayaran</div>
-            <div class="value" style="color:#10b981;">✓ Disetujui</div>
-        </div>
-        <div class="info-box">
-            <div class="label">Total Pesanan</div>
-            <div class="value">{{ $order->formatted_total }}</div>
-        </div>
-        @if($order->payment_type === 'dp')
-        <div class="info-box">
-            <div class="label">Sisa Pelunasan</div>
-            <div class="value" style="color:#dc2626;">{{ $order->formatted_remaining }}</div>
-        </div>
-        <p>Jangan lupa selesaikan pelunasan sebelum <strong>{{ $order->deadline_payment?->format('d M Y') }}</strong>.</p>
-        @else
-        <p>Pesananmu sekarang <strong>sedang dalam proses produksi</strong>. Kami akan memberitahu kamu ketika pesanan dikirim.</p>
-        @endif
-
-        <a href="{{ route('user.orders.show', $order) }}" class="btn">Lihat Detail Pesanan</a>
-        <p style="text-align:center; font-size:12px; color:#9ca3af;">Butuh bantuan? Hubungi kami via WhatsApp.</p>
     </div>
-    <div class="footer">
-        <p><strong>NOVUSNINE</strong> · Premium Streetwear</p>
-        <p>Email ini dikirim otomatis. Jangan balas email ini.</p>
-    </div>
-</div>
 </body>
 </html>
+

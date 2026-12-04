@@ -15,7 +15,7 @@
                     <input type="text" id="whatsapp" name="whatsapp" value="{{ $whatsapp }}" placeholder="0812xxxxxxxx" class="input-catering tabular-nums">
                 </div>
                 <div class="sm:col-span-2 flex items-end">
-                    <button type="submit" class="btn-forest w-full">Lacak</button>
+                    <button type="submit" class="btn-forest min-h-11 w-full justify-center">Lacak</button>
                 </div>
             </form>
         </div>
@@ -52,17 +52,17 @@
             <!-- Card Status Pesanan sesuai Prototype Tracking Pesanan -->
             <div class="mt-6 card-surface p-6 sm:p-8">
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-5">
-                    <div>
+                    <div class="min-w-0">
                         <span class="text-xs font-bold uppercase tracking-wider text-forest-800">Status Pesanan</span>
-                        <h2 class="text-xl font-extrabold text-slate-900">No. Pesanan: {{ $order->order_number }}</h2>
+                        <h2 class="break-all text-xl font-extrabold text-slate-900">No. Pesanan: {{ $order->order_number }}</h2>
                         <p class="text-xs text-slate-600">
                             Pemesan: <strong>{{ $order->customer_name }}</strong> | Jadwal Kirim: <strong>{{ $order->delivery_date->translatedFormat('d M Y') }}, {{ $order->delivery_time }} WIB</strong>
                         </p>
                     </div>
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-col items-stretch gap-2 sm:flex-row sm:items-center">
                         <x-status-badge :status="$order->status" :label="$order->status_label" />
                         @if($order->remaining_amount > 0 && !in_array($order->status, ['dibatalkan', 'ditolak'], true))
-                            <a href="{{ route('payment.show', $order->order_number) }}" class="btn-forest px-3.5 py-2 text-xs">
+                            <a href="{{ route('payment.show', $order->order_number) }}" class="btn-forest min-h-11 justify-center px-3.5 py-2 text-xs">
                                 Bayar / Upload Bukti
                             </a>
                         @endif
@@ -122,14 +122,14 @@
                 </div>
 
                 <!-- Highlight Box Dapur sesuai Prototype -->
-                <div class="mt-7 flex items-center gap-3.5 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
+                <div class="mt-7 flex items-start gap-3.5 rounded-xl border border-emerald-300 bg-emerald-50 p-4">
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-forest-800 text-white">
                         <x-icon name="chef" class="h-5 w-5" />
                     </span>
-                    <div class="text-sm">
+                    <div class="min-w-0 text-sm">
                         <p class="font-extrabold text-forest-950">
                             @if($order->status === 'selesai')
-                                Pesanan Anda telah selesai dikirim. Terima kasih telah memesan di {{ \App\Models\Setting::getValue('business_name', 'AyamQu Catering') }}.
+                                Pesanan Anda telah selesai dikirim. Terima kasih telah memesan di {{ \App\Models\Setting::getValue('business_name', 'LauKita Catering') }}.
                             @elseif(in_array($order->status, ['dalam_produksi', 'packing'], true))
                                 Pesanan Anda sedang diproses di dapur kami.
                             @else
@@ -145,11 +145,11 @@
                 <!-- Opsi Pembatalan Sesuai Kebijakan (H-2 Refund 50% DP, H-1 Non-Refundable) -->
                 @if(!in_array($order->status, ['dibatalkan', 'ditolak', 'selesai', 'dalam_pengiriman'], true))
                     <div class="mt-6 border-t border-slate-200 pt-5" x-data="{ showCancelForm: false }">
-                        <div class="flex items-center justify-between">
-                            <p class="text-xs text-slate-600">
+                        <div class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+                            <p class="min-w-0 text-xs text-slate-600">
                                 Kebijakan pembatalan: Pembatalan &ge; H-2 mendapatkan refund 50% dari DP. Pembatalan H-1 DP tidak dapat dikembalikan.
                             </p>
-                            <button type="button" @click="showCancelForm = !showCancelForm" class="btn-danger px-3 py-1.5 text-xs">
+                            <button type="button" @click="showCancelForm = !showCancelForm" class="btn-danger min-h-11 justify-center px-3 py-1.5 text-xs">
                                 Ajukan Pembatalan
                             </button>
                         </div>
@@ -164,7 +164,7 @@
                                 <label for="cancel_reason" class="block text-xs font-bold text-red-900 mb-1">Alasan Pembatalan Pesanan</label>
                                 <input type="text" id="cancel_reason" name="reason" required placeholder="Contoh: Acara ditunda ke bulan depan" class="input-catering">
                             </div>
-                            <button type="submit" class="btn-danger text-xs">Konfirmasi Batalkan Pesanan</button>
+                            <button type="submit" class="btn-danger min-h-11 w-full justify-center text-xs">Konfirmasi Batalkan Pesanan</button>
                         </form>
                     </div>
                 @endif

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Konfigurasi DOMPDF untuk NOVUSNINE
+ * Konfigurasi DOMPDF untuk aplikasi katering.
  * Digunakan untuk generate invoice PDF
  */
 return [

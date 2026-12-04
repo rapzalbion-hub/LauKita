@@ -1,18 +1,9 @@
 <x-customer-layout title="Menu Katering">
     <div data-home-animations class="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <!-- Header Banner Katalog Menu dengan Foto menu-katering.webp sesuai Prototype Website Pelanggan - Menu -->
-        <div data-gsap-hero-box class="relative card-surface overflow-hidden mb-6 bg-white">
-            <img src="{{ asset('images/menu-katering.webp') }}"
-                 alt="Banner Menu Katering AyamQu"
-                 width="1200"
-                 height="320"
-                 fetchpriority="high"
-                 class="absolute inset-0 h-full w-full object-cover object-right">
-            <div class="absolute inset-0 bg-gradient-to-r from-white via-white/95 to-transparent sm:via-white/85" aria-hidden="true"></div>
-
-            <div class="relative z-10 p-6 sm:p-8 max-w-xl">
+        <div data-gsap-hero-box class="mb-6 grid overflow-hidden rounded-2xl border border-slate-200 bg-cream-100 md:grid-cols-12">
+            <div class="p-5 sm:p-8 md:col-span-7">
                 <h1 data-gsap-hero class="text-2xl sm:text-3xl font-extrabold text-slate-900">Menu Katering</h1>
-                <p data-gsap-hero class="mt-1 text-sm font-medium text-slate-700">Pilihan terbaik untuk acara Anda</p>
+                <p data-gsap-hero class="mt-1 text-sm leading-6 text-slate-700">Pilih hidangan sesuai acara dan kebutuhan jumlah tamu.</p>
 
                 <!-- Category Tabs (Semua | Nasi Box | Tumpeng) sesuai Prototype -->
                 <div data-gsap-hero class="mt-5 flex flex-wrap items-center gap-2.5" role="tablist" aria-label="Filter Kategori Menu">
@@ -28,15 +19,16 @@
                     @endforeach
                 </div>
             </div>
+            <img src="{{ asset('images/anekaNasiBox.webp') }}" alt="Aneka pilihan nasi kotak LauKita" width="500" height="333" fetchpriority="high" class="hidden h-full min-h-56 w-full object-cover md:col-span-5 md:block">
         </div>
 
         <!-- Form Pencarian -->
         <div data-gsap-reveal class="flex justify-end mb-5">
-            <form method="GET" action="{{ route('menu.index') }}" class="flex w-full sm:w-auto items-center gap-2">
+            <form method="GET" action="{{ route('menu.index') }}" class="flex w-full min-w-0 items-center gap-2 sm:w-auto">
                 <input type="hidden" name="category" value="{{ $activeCategory }}">
                 <label for="menu-search" class="sr-only">Cari menu</label>
-                <input type="search" id="menu-search" name="q" value="{{ $search }}" placeholder="Cari paket atau menu..." class="input-catering sm:w-72">
-                <button type="submit" class="btn-forest px-4">
+                <input type="search" id="menu-search" name="q" value="{{ $search }}" placeholder="Cari paket atau menu..." class="input-catering min-w-0 flex-1 sm:w-72 sm:flex-none">
+                <button type="submit" class="btn-forest min-h-11 shrink-0 px-4">
                     <x-icon name="search" class="h-4 w-4" />
                     <span>Cari</span>
                 </button>
@@ -46,7 +38,7 @@
         <!-- Product Grid -->
         <div class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
             @forelse($products as $product)
-                <article data-gsap-batch-item class="group card-surface flex flex-col overflow-hidden hover:shadow-md transition-shadow">
+                <article data-gsap-batch-item class="group card-surface flex flex-col overflow-hidden transition-colors hover:border-terracotta">
                     <a href="{{ route('menu.show', $product->slug) }}" class="block overflow-hidden">
                         <x-food-illustration :code="$product->code" :name="$product->name" :photoPath="$product->photo_path" class="h-52 w-full" />
                     </a>
@@ -73,13 +65,13 @@
                         </p>
 
                         @if(!$product->uses_rice)
-                            <div class="mt-2 rounded-lg bg-amber-50 border border-amber-200 px-3 py-1.5 text-xs font-bold text-amber-900">
-                                Paket ini tidak menggunakan nasi (1 ekor ayam bakar utuh).
+                            <div class="mt-2 w-fit rounded-md border border-amber-300 bg-amber-100 px-3 py-1.5 text-xs font-bold text-amber-900">
+                                Tanpa nasi · ayam bakar utuh
                             </div>
                         @endif
 
-                        <div class="mt-auto pt-5 flex items-center justify-between gap-3 border-t border-slate-100">
-                            <span class="text-xs font-semibold text-slate-600">
+                        <div class="mt-auto flex flex-col items-stretch gap-3 border-t border-slate-100 pt-5 sm:flex-row sm:items-center sm:justify-between">
+                            <span class="min-w-0 text-xs font-semibold text-slate-600">
                                 @if($product->counts_toward_box_capacity)
                                     Min. total 20 box (bisa campur)
                                 @else
@@ -87,8 +79,8 @@
                                 @endif
                             </span>
 
-                            <div class="flex items-center gap-2">
-                                <a href="{{ route('menu.show', $product->slug) }}" class="btn-neutral px-3 py-2 text-xs">
+                            <div class="flex gap-2 sm:shrink-0">
+                                <a href="{{ route('menu.show', $product->slug) }}" class="btn-neutral min-h-11 flex-1 justify-center px-3 py-2 text-xs sm:flex-none">
                                     Detail
                                 </a>
                                 <form method="POST" action="{{ route('cart.add') }}">
@@ -96,7 +88,7 @@
                                     <input type="hidden" name="product_id" value="{{ $product->id }}">
                                     <input type="hidden" name="quantity" value="{{ $product->min_order }}">
                                     <input type="hidden" name="redirect_to" value="checkout">
-                                    <button type="submit" class="btn-forest px-4 py-2 text-xs">
+                                    <button type="submit" class="btn-forest min-h-11 flex-1 justify-center px-4 py-2 text-xs sm:flex-none">
                                         Pilih
                                     </button>
                                 </form>

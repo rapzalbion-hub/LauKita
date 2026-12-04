@@ -9,12 +9,12 @@
             <div class="grid grid-cols-1 lg:grid-cols-12">
                 <div class="lg:col-span-6 bg-cream-50 flex items-center justify-center p-6">
                     <div class="w-full overflow-hidden rounded-xl border border-slate-200 shadow-sm">
-                        <x-food-illustration :code="$product->code" :name="$product->name" :photoPath="$product->photo_path" class="h-80 w-full" />
+                        <x-food-illustration :code="$product->code" :name="$product->name" :photoPath="$product->photo_path" class="h-56 w-full sm:h-80" />
                     </div>
                 </div>
 
                 <div class="lg:col-span-6 p-6 sm:p-8 flex flex-col">
-                    <div class="flex items-center justify-between">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
                         <span class="rounded-full bg-forest-50 border border-forest-200 px-3 py-1 text-xs font-bold text-forest-800">
                             {{ $product->category?->name }}
                         </span>
@@ -32,7 +32,7 @@
                     @if(!empty($product->contents_list))
                         <div class="mt-4">
                             <h2 class="text-xs font-bold uppercase tracking-wider text-slate-600">Komposisi Isi Menu:</h2>
-                            <ul class="mt-2 grid grid-cols-2 gap-2 text-sm font-medium text-slate-800">
+                            <ul class="mt-2 grid grid-cols-1 gap-2 text-sm font-medium text-slate-800 min-[360px]:grid-cols-2">
                                 @foreach($product->contents_list as $item)
                                     <li class="flex items-center gap-2">
                                         <x-icon name="check-circle" class="h-4 w-4 text-forest-700 shrink-0" />
@@ -80,11 +80,11 @@
                             </div>
                         </div>
 
-                        <div class="flex flex-wrap items-center gap-3 pt-2">
-                            <button type="submit" name="redirect_to" value="checkout" class="btn-forest flex-1">
+                        <div class="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:gap-3">
+                            <button type="submit" name="redirect_to" value="checkout" class="btn-forest min-h-11 w-full justify-center sm:flex-1">
                                 <span>Pesan Sekarang</span>
                             </button>
-                            <button type="submit" name="redirect_to" value="cart" class="btn-forest-outline">
+                            <button type="submit" name="redirect_to" value="cart" class="btn-forest-outline min-h-11 w-full justify-center sm:w-auto">
                                 <x-icon name="cart" class="h-4 w-4" />
                                 <span>Tambah ke Keranjang</span>
                             </button>

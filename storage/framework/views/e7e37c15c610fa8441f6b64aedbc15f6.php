@@ -12,7 +12,7 @@
 } ?>
 <?php unset($__defined_vars); ?>
 <?php
-    $appName = \App\Models\Setting::getValue('business_name', 'AyamQu Catering');
+    $appName = \App\Models\Setting::getValue('business_name', 'LauKita Catering');
     $waNumber = \App\Models\Setting::getValue('business_whatsapp', '081234567801');
     $address = \App\Models\Setting::getValue('business_address', 'Jl. Panglima Sudirman No. 45, Bojonegoro');
     $cartCount = count(session('catering_cart', []));
@@ -21,50 +21,25 @@
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="csrf-token" content="<?php echo e(csrf_token()); ?>">
     <title><?php echo e($title ? "{$title} - {$appName}" : "{$appName} - Katering Nasi Box & Tumpeng Bojonegoro"); ?></title>
     <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
 </head>
-<body class="min-h-screen flex flex-col bg-cream-100 text-slate-900 pt-[72px] pb-20 md:pb-0 overscroll-none" x-data="{ mobileMenuOpen: false }">
+<body class="min-h-screen flex flex-col bg-cream-100 text-slate-900 pt-[calc(4.5rem+env(safe-area-inset-top))] pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 overscroll-none" x-data="{ mobileMenuOpen: false }">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-forest-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white">
         Langsung ke konten utama
     </a>
 
     <!-- Header / Navbar Pelanggan sesuai Prototype (Fixed di atas tanpa space) -->
-    <header class="fixed top-0 left-0 right-0 z-40 border-b border-slate-200/90 bg-white shadow-sm">
-        <div class="mx-auto flex h-[72px] max-w-6xl items-center justify-between px-4 sm:px-6">
-            <a href="<?php echo e(route('home')); ?>" class="flex items-center gap-2.5">
-                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-forest-800 text-white shadow-sm">
-                    <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'chef','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
-<?php $component->withName('icon'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
-<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['name' => 'chef','class' => 'h-5 w-5']); ?>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
-<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
-<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
-<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
-<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>
-                </span>
-                <div>
-                    <span class="block text-base font-extrabold tracking-tight text-forest-900 leading-none"><?php echo e($appName); ?></span>
-                    <span class="block text-[11px] font-medium text-slate-600 mt-0.5">Bojonegoro</span>
-                </div>
+    <header class="fixed top-0 left-0 right-0 z-40 border-b border-slate-200 bg-cream-50">
+        <div class="mx-auto flex h-[calc(4.5rem+env(safe-area-inset-top))] max-w-6xl items-center justify-between px-4 pt-[env(safe-area-inset-top)] sm:px-6">
+            <a href="<?php echo e(route('home')); ?>" class="flex min-h-11 min-w-0 items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700" aria-label="LauKita Catering, beranda">
+                <img src="<?php echo e(asset('images/logo.webp')); ?>" alt="LauKita Catering Lezat, Untuk Kita" width="380" height="254" class="h-14 w-auto max-w-[110px] object-contain">
             </a>
 
             <!-- Desktop Navigation -->
-            <nav aria-label="Navigasi Utama" class="hidden md:flex items-center gap-7">
+            <nav aria-label="Navigasi Utama" class="hidden lg:flex items-center gap-7">
                 <a href="<?php echo e(route('home')); ?>" class="text-sm font-semibold transition-colors py-2 <?php echo e(request()->routeIs('home') ? 'text-forest-800 border-b-2 border-forest-700' : 'text-slate-700 hover:text-forest-800'); ?>">
                     Home
                 </a>
@@ -83,7 +58,7 @@
             </nav>
 
             <!-- Action Buttons -->
-            <div class="hidden md:flex items-center gap-3">
+            <div class="hidden lg:flex items-center gap-3">
                 <a href="<?php echo e(route('cart.index')); ?>" class="relative inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-slate-800 hover:bg-slate-50 min-h-[44px]" aria-label="Keranjang Pesanan">
                     <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
@@ -130,7 +105,7 @@
             </div>
 
             <!-- Mobile Hamburger Trigger -->
-            <div class="flex items-center gap-2 md:hidden">
+            <div class="flex items-center gap-2 lg:hidden">
                 <a href="<?php echo e(route('cart.index')); ?>" class="relative inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-800" aria-label="Keranjang Pesanan">
                     <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
@@ -163,8 +138,8 @@
                         @click="mobileMenuOpen = !mobileMenuOpen"
                         :aria-expanded="mobileMenuOpen.toString()"
                         aria-controls="mobile-nav-drawer"
-                        aria-label="Buka menu navigasi"
-                        class="inline-flex h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800">
+                        :aria-label="mobileMenuOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'"
+                        class="inline-flex h-11 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700">
                     <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'menu','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
@@ -195,20 +170,20 @@
              x-show="mobileMenuOpen"
              @keydown.escape.window="mobileMenuOpen = false"
              style="display: none;"
-             class="border-t border-slate-200 bg-white px-4 py-4 md:hidden">
+             class="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
             <div class="flex flex-col gap-2">
-                <a href="<?php echo e(route('home')); ?>" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50">Home</a>
-                <a href="<?php echo e(route('menu.index')); ?>" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50">Menu Katering</a>
-                <a href="<?php echo e(route('checkout.index')); ?>" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50">Form Pemesanan</a>
-                <a href="<?php echo e(route('tracking.index')); ?>" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50">Tracking Pesanan</a>
+                <a href="<?php echo e(route('home')); ?>" class="min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">Home</a>
+                <a href="<?php echo e(route('menu.index')); ?>" class="min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">Menu Katering</a>
+                <a href="<?php echo e(route('checkout.index')); ?>" class="min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">Form Pemesanan</a>
+                <a href="<?php echo e(route('tracking.index')); ?>" class="min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">Tracking Pesanan</a>
                 <?php if(auth()->guard()->check()): ?>
-                    <a href="<?php echo e(route('dashboard')); ?>" class="rounded-lg bg-forest-50 px-3 py-2.5 text-sm font-bold text-forest-900">Buka Dashboard (<?php echo e(auth()->user()->name); ?>)</a>
+                    <a href="<?php echo e(route('dashboard')); ?>" class="min-h-11 rounded-lg bg-forest-50 px-3 py-2.5 text-sm font-bold text-forest-900">Buka Dashboard (<?php echo e(auth()->user()->name); ?>)</a>
                     <form method="POST" action="<?php echo e(route('logout')); ?>">
                         <?php echo csrf_field(); ?>
-                        <button type="submit" class="w-full text-left rounded-lg px-3 py-2.5 text-sm font-semibold text-red-700 hover:bg-red-50">Keluar</button>
+                        <button type="submit" class="min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-700 hover:bg-red-50">Keluar</button>
                     </form>
                 <?php else: ?>
-                    <a href="<?php echo e(route('login')); ?>" class="rounded-lg px-3 py-2.5 text-sm font-semibold text-forest-800 hover:bg-forest-50">Masuk Akun / Staff</a>
+                    <a href="<?php echo e(route('login')); ?>" class="min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-forest-800 hover:bg-forest-50">Masuk Akun / Staff</a>
                 <?php endif; ?>
             </div>
         </div>
@@ -291,31 +266,9 @@
         <div class="mx-auto max-w-6xl px-4 py-10 sm:px-6">
             <div class="grid grid-cols-1 gap-8 md:grid-cols-3">
                 <div>
-                    <div class="flex items-center gap-2.5">
-                        <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-forest-900 font-bold">
-                            <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
-<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'chef','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
-<?php $component->withName('icon'); ?>
-<?php if ($component->shouldRender()): ?>
-<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
-<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
-<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
-<?php endif; ?>
-<?php $component->withAttributes(['name' => 'chef','class' => 'h-5 w-5']); ?>
-<?php echo $__env->renderComponent(); ?>
-<?php endif; ?>
-<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
-<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
-<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>
-<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
-<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
-<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
-<?php endif; ?>
-                        </span>
-                        <span class="text-lg font-extrabold tracking-tight"><?php echo e($appName); ?></span>
-                    </div>
+                    <a href="<?php echo e(route('home')); ?>" class="inline-flex items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white" aria-label="LauKita Catering, beranda">
+                        <img src="<?php echo e(asset('images/logo.webp')); ?>" alt="LauKita Catering Lezat, Untuk Kita" width="380" height="254" class="h-20 w-auto max-w-[152px] rounded-lg bg-white object-contain p-1">
+                    </a>
                     <p class="mt-3 text-sm text-emerald-100 leading-relaxed">
                         Layanan katering nasi kotak, ayam bakar utuh, dan tumpeng untuk acara kantor, syukuran, serta kegiatan instansi di wilayah Bojonegoro.
                     </p>
@@ -382,8 +335,8 @@
     </footer>
 
     <!-- Mobile Bottom Navigation Bar sesuai Prototype (Home, Menu, Tracking, Kontak) -->
-    <nav aria-label="Navigasi Bawah Mobile" class="fixed bottom-0 left-0 right-0 z-40 flex items-center justify-around border-t border-slate-200 bg-white py-1.5 shadow-lg md:hidden">
-        <a href="<?php echo e(route('home')); ?>" class="flex flex-col items-center justify-center min-h-[44px] px-3 py-1 text-xs font-semibold <?php echo e(request()->routeIs('home') ? 'text-forest-800' : 'text-slate-600'); ?>">
+    <nav aria-label="Navigasi Bawah Mobile" class="fixed inset-x-0 bottom-0 z-40 flex min-h-16 items-center justify-around border-t border-slate-200 bg-white pb-[calc(0.375rem+env(safe-area-inset-bottom))] pt-1.5 shadow-lg lg:hidden">
+        <a href="<?php echo e(route('home')); ?>" class="flex min-h-11 min-w-[64px] flex-col items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-forest-700 <?php echo e(request()->routeIs('home') ? 'text-forest-800' : 'text-slate-600'); ?>">
             <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'home','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
@@ -406,7 +359,7 @@
 <?php endif; ?>
             <span class="mt-0.5">Home</span>
         </a>
-        <a href="<?php echo e(route('menu.index')); ?>" class="flex flex-col items-center justify-center min-h-[44px] px-3 py-1 text-xs font-semibold <?php echo e(request()->routeIs('menu.*') || request()->routeIs('checkout.*') ? 'text-forest-800' : 'text-slate-600'); ?>">
+        <a href="<?php echo e(route('menu.index')); ?>" class="flex min-h-11 min-w-[64px] flex-col items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-forest-700 <?php echo e(request()->routeIs('menu.*') || request()->routeIs('checkout.*') ? 'text-forest-800' : 'text-slate-600'); ?>">
             <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'utensils','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
@@ -429,7 +382,7 @@
 <?php endif; ?>
             <span class="mt-0.5">Menu</span>
         </a>
-        <a href="<?php echo e(route('tracking.index')); ?>" class="flex flex-col items-center justify-center min-h-[44px] px-3 py-1 text-xs font-semibold <?php echo e(request()->routeIs('tracking.*') ? 'text-forest-800' : 'text-slate-600'); ?>">
+        <a href="<?php echo e(route('tracking.index')); ?>" class="flex min-h-11 min-w-[64px] flex-col items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-forest-700 <?php echo e(request()->routeIs('tracking.*') ? 'text-forest-800' : 'text-slate-600'); ?>">
             <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'truck','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
@@ -452,7 +405,7 @@
 <?php endif; ?>
             <span class="mt-0.5">Tracking</span>
         </a>
-        <a href="#kontak-kami" class="flex flex-col items-center justify-center min-h-[44px] px-3 py-1 text-xs font-semibold text-slate-600">
+        <a href="#kontak-kami" class="flex min-h-11 min-w-[64px] flex-col items-center justify-center rounded-lg px-2 py-1 text-xs font-semibold text-slate-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-forest-700">
             <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'phone','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>

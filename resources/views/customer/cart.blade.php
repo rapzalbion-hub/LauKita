@@ -1,11 +1,11 @@
 <x-customer-layout title="Keranjang Pesanan">
     <div class="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <div class="flex items-center justify-between">
-            <div>
+        <div class="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div class="min-w-0">
                 <h1 class="text-2xl font-extrabold text-slate-900">Keranjang Pesanan</h1>
                 <p class="mt-1 text-sm text-slate-600">Periksa kembali jumlah box atau paket tumpeng sebelum melanjutkan ke pemilihan tanggal pengiriman.</p>
             </div>
-            <a href="{{ route('menu.index') }}" class="btn-forest-outline text-xs">
+            <a href="{{ route('menu.index') }}" class="btn-forest-outline min-h-11 justify-center text-xs">
                 <x-icon name="plus" class="h-4 w-4" />
                 <span>Tambah Menu Lain</span>
             </a>
@@ -32,12 +32,12 @@
                         <div class="divide-y divide-slate-200">
                             @foreach($summary['items'] as $idx => $item)
                                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5">
-                                    <div class="flex items-center gap-4">
+                                    <div class="flex min-w-0 items-center gap-4">
                                         <div class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200">
                                             <x-food-illustration :code="$item['product']->code" :name="$item['product_name']" class="h-16 w-20" />
                                         </div>
-                                        <div>
-                                            <h3 class="text-base font-extrabold text-slate-900">{{ $item['product_name'] }}</h3>
+                                        <div class="min-w-0 flex-1">
+                                            <h3 class="break-words text-base font-extrabold text-slate-900">{{ $item['product_name'] }}</h3>
                                             <p class="text-sm font-bold text-forest-800 tabular-nums">
                                                 Rp{{ number_format((float) $item['unit_price'], 0, ',', '.') }} / {{ $item['unit'] }}
                                             </p>
@@ -62,7 +62,7 @@
                                                    min="0"
                                                    class="input-catering w-24 text-center font-bold tabular-nums">
                                         </div>
-                                        <div class="text-right min-w-[110px]">
+                                        <div class="min-w-[110px] shrink-0 text-right">
                                             <span class="block text-xs text-slate-500">Subtotal</span>
                                             <span class="block text-sm font-extrabold text-slate-900 tabular-nums">
                                                 Rp{{ number_format((float) $item['subtotal'], 0, ',', '.') }}
@@ -73,9 +73,9 @@
                             @endforeach
                         </div>
 
-                        <div class="flex items-center justify-between border-t border-slate-200 bg-slate-50 px-5 py-3.5">
+                        <div class="flex flex-col items-stretch gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
                             <span class="text-xs text-slate-600">Ubah angka jumlah lalu klik Perbarui Keranjang</span>
-                            <button type="submit" class="btn-forest-outline text-xs py-2">Perbarui Keranjang</button>
+                            <button type="submit" class="btn-forest-outline min-h-11 justify-center py-2 text-xs">Perbarui Keranjang</button>
                         </div>
                     </form>
                 </div>
@@ -85,23 +85,23 @@
                         <h2 class="text-base font-extrabold text-slate-900">Ringkasan Estimasi</h2>
 
                         <dl class="space-y-2.5 text-sm">
-                            <div class="flex justify-between">
-                                <dt class="text-slate-600">Total Nasi Box</dt>
-                                <dd class="font-bold text-slate-900 tabular-nums">{{ $summary['total_boxes'] }} box</dd>
+                            <div class="flex justify-between gap-3">
+                                <dt class="min-w-0 text-slate-600">Total Nasi Box</dt>
+                                <dd class="shrink-0 font-bold text-slate-900 tabular-nums">{{ $summary['total_boxes'] }} box</dd>
                             </div>
                             @if($summary['total_tumpeng'] > 0)
-                                <div class="flex justify-between">
-                                    <dt class="text-slate-600">Total Tumpeng</dt>
-                                    <dd class="font-bold text-slate-900 tabular-nums">{{ $summary['total_tumpeng'] }} paket</dd>
+                                <div class="flex justify-between gap-3">
+                                    <dt class="min-w-0 text-slate-600">Total Tumpeng</dt>
+                                    <dd class="shrink-0 font-bold text-slate-900 tabular-nums">{{ $summary['total_tumpeng'] }} paket</dd>
                                 </div>
                             @endif
-                            <div class="flex justify-between">
-                                <dt class="text-slate-600">Subtotal Menu</dt>
-                                <dd class="font-bold text-slate-900 tabular-nums">Rp{{ number_format((float) $summary['subtotal'], 0, ',', '.') }}</dd>
+                            <div class="flex justify-between gap-3">
+                                <dt class="min-w-0 text-slate-600">Subtotal Menu</dt>
+                                <dd class="shrink-0 text-right font-bold text-slate-900 tabular-nums">Rp{{ number_format((float) $summary['subtotal'], 0, ',', '.') }}</dd>
                             </div>
-                            <div class="flex justify-between">
-                                <dt class="text-slate-600">Estimasi Ongkir (Bojonegoro)</dt>
-                                <dd class="font-bold text-forest-800 tabular-nums">
+                            <div class="flex justify-between gap-3">
+                                <dt class="min-w-0 text-slate-600">Estimasi Ongkir (Bojonegoro)</dt>
+                                <dd class="shrink-0 text-right font-bold text-forest-800 tabular-nums">
                                     @if($summary['shipping_fee'] <= 0)
                                         Gratis (&ge; 50 box)
                                     @else
@@ -109,11 +109,11 @@
                                     @endif
                                 </dd>
                             </div>
-                            <div class="flex justify-between border-t border-slate-200 pt-2.5 text-base">
+                            <div class="flex justify-between gap-3 border-t border-slate-200 pt-2.5 text-base">
                                 <dt class="font-extrabold text-slate-900">Total Pesanan</dt>
                                 <dd class="font-extrabold text-slate-900 tabular-nums">Rp{{ number_format((float) $summary['total_amount'], 0, ',', '.') }}</dd>
                             </div>
-                            <div class="flex justify-between rounded-lg bg-forest-50 p-3 border border-forest-200">
+                            <div class="flex justify-between gap-3 rounded-lg border border-forest-200 bg-forest-50 p-3">
                                 <dt class="font-bold text-forest-900">DP ({{ (int) $summary['dp_percentage'] }}%)</dt>
                                 <dd class="font-extrabold text-forest-800 tabular-nums">Rp{{ number_format((float) $summary['dp_amount'], 0, ',', '.') }}</dd>
                             </div>

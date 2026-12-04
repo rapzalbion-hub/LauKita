@@ -170,57 +170,57 @@
 
         <!-- Stepper Progres Otomatis (Otomatis Hijau & Centang jika langkah sudah valid; klik untuk scroll ke bagian terkait) -->
         <div class="card-surface p-5 sm:p-7">
-            <div class="sticky top-[72px] z-20 -mx-5 -mt-5 sm:-mx-7 sm:-mt-7 mb-6 rounded-t-xl border-b border-slate-200 bg-white/95 backdrop-blur px-5 py-4 sm:px-7">
-                <div class="flex items-center justify-between" role="list" aria-label="Progres pengisian pesanan">
+            <div class="sticky top-[calc(4.5rem+env(safe-area-inset-top))] z-20 -mx-5 -mt-5 mb-6 rounded-t-xl border-b border-slate-200 bg-white px-3 py-3 sm:-mx-7 sm:-mt-7 sm:px-7 sm:py-4">
+                <div class="flex items-start justify-between gap-1 sm:items-center sm:gap-0" role="list" aria-label="Progres pengisian pesanan">
                     <!-- Step 1 -->
                     <button type="button"
                             @click="scrollToSection('step-1-heading')"
-                            class="flex flex-col sm:flex-row items-center gap-2 text-xs sm:text-sm font-bold min-h-[44px] px-1.5 text-left">
+                            class="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-[10px] font-bold leading-tight sm:flex-row sm:gap-2 sm:px-1.5 sm:text-sm sm:text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition-colors"
                               :class="isStep1Valid() ? 'bg-forest-700 text-white' : (currentActiveStep() === 1 ? 'border-2 border-forest-700 bg-forest-50 text-forest-900' : 'bg-slate-200 text-slate-700')">
                             <span x-show="isStep1Valid()"><x-icon name="check-circle" class="h-4 w-4" /></span>
                             <span x-show="!isStep1Valid()">1</span>
                         </span>
-                        <span :class="isStep1Valid() || currentActiveStep() === 1 ? 'text-forest-900 font-extrabold' : 'text-slate-600'">Pilih Menu</span>
+                        <span class="max-w-full break-words" :class="isStep1Valid() || currentActiveStep() === 1 ? 'text-forest-900 font-extrabold' : 'text-slate-600'">Pilih Menu</span>
                     </button>
                     <div class="hidden sm:block h-0.5 flex-1 mx-2 transition-colors" :class="isStep1Valid() ? 'bg-forest-600' : 'bg-slate-200'"></div>
 
                     <!-- Step 2 -->
                     <button type="button"
                             @click="scrollToSection('step-2-heading')"
-                            class="flex flex-col sm:flex-row items-center gap-2 text-xs sm:text-sm font-bold min-h-[44px] px-1.5 text-left">
+                            class="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-[10px] font-bold leading-tight sm:flex-row sm:gap-2 sm:px-1.5 sm:text-sm sm:text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition-colors"
                               :class="isStep2Valid() ? 'bg-forest-700 text-white' : (currentActiveStep() === 2 ? 'border-2 border-forest-700 bg-forest-50 text-forest-900' : 'bg-slate-200 text-slate-700')">
                             <span x-show="isStep2Valid()"><x-icon name="check-circle" class="h-4 w-4" /></span>
                             <span x-show="!isStep2Valid()">2</span>
                         </span>
-                        <span :class="isStep2Valid() || currentActiveStep() === 2 ? 'text-forest-900 font-extrabold' : 'text-slate-600'">Tanggal</span>
+                        <span class="max-w-full break-words" :class="isStep2Valid() || currentActiveStep() === 2 ? 'text-forest-900 font-extrabold' : 'text-slate-600'">Tanggal</span>
                     </button>
                     <div class="hidden sm:block h-0.5 flex-1 mx-2 transition-colors" :class="isStep1Valid() && isStep2Valid() ? 'bg-forest-600' : 'bg-slate-200'"></div>
 
                     <!-- Step 3 -->
                     <button type="button"
                             @click="scrollToSection('step-3-heading')"
-                            class="flex flex-col sm:flex-row items-center gap-2 text-xs sm:text-sm font-bold min-h-[44px] px-1.5 text-left">
+                            class="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-[10px] font-bold leading-tight sm:flex-row sm:gap-2 sm:px-1.5 sm:text-sm sm:text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition-colors"
                               :class="isStep3Valid() ? 'bg-forest-700 text-white' : (currentActiveStep() === 3 ? 'border-2 border-forest-700 bg-forest-50 text-forest-900' : 'bg-slate-200 text-slate-700')">
                             <span x-show="isStep3Valid()"><x-icon name="check-circle" class="h-4 w-4" /></span>
                             <span x-show="!isStep3Valid()">3</span>
                         </span>
-                        <span :class="isStep3Valid() || currentActiveStep() === 3 ? 'text-forest-900 font-extrabold' : 'text-slate-600'">Data Pelanggan</span>
+                        <span class="max-w-full break-words" :class="isStep3Valid() || currentActiveStep() === 3 ? 'text-forest-900 font-extrabold' : 'text-slate-600'">Data Pelanggan</span>
                     </button>
                     <div class="hidden sm:block h-0.5 flex-1 mx-2 transition-colors" :class="isStep4Valid() ? 'bg-forest-600' : 'bg-slate-200'"></div>
 
                     <!-- Step 4 -->
                     <button type="button"
                             @click="scrollToSection('step-4-heading')"
-                            class="flex flex-col sm:flex-row items-center gap-2 text-xs sm:text-sm font-bold min-h-[44px] px-1.5 text-left">
+                            class="flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-1 px-0.5 text-center text-[10px] font-bold leading-tight sm:flex-row sm:gap-2 sm:px-1.5 sm:text-sm sm:text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
                         <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-extrabold transition-colors"
                               :class="isStep4Valid() ? 'bg-forest-700 text-white' : 'bg-slate-200 text-slate-700'">
                             <span x-show="isStep4Valid()"><x-icon name="check-circle" class="h-4 w-4" /></span>
                             <span x-show="!isStep4Valid()">4</span>
                         </span>
-                        <span :class="isStep4Valid() ? 'text-forest-900 font-extrabold' : 'text-slate-600'">Checkout &amp; DP</span>
+                        <span class="max-w-full break-words" :class="isStep4Valid() ? 'text-forest-900 font-extrabold' : 'text-slate-600'">Checkout &amp; DP</span>
                     </button>
                 </div>
             </div>
@@ -241,12 +241,12 @@
                                 $qtyStep = $prod->counts_toward_box_capacity ? 5 : 1;
                             @endphp
                             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-xl border border-slate-200 bg-white p-3.5 hover:border-forest-600 transition-colors">
-                                <div class="flex items-center gap-3.5">
+                                <div class="flex min-w-0 items-center gap-3.5">
                                     <div class="h-16 w-20 shrink-0 overflow-hidden rounded-lg border border-slate-200">
                                         <x-food-illustration :code="$prod->code" :name="$prod->name" :photoPath="$prod->photo_path" class="h-16 w-20" />
                                     </div>
-                                    <div>
-                                        <h2 class="text-base font-extrabold text-slate-900">{{ $prod->name }}</h2>
+                                    <div class="min-w-0 flex-1">
+                                        <h2 class="break-words text-base font-extrabold text-slate-900">{{ $prod->name }}</h2>
                                         <p class="text-sm font-extrabold text-forest-800 tabular-nums">
                                             Rp{{ number_format((float) $prod->price, 0, ',', '.') }}
                                             <span class="text-xs font-normal text-slate-600">/ {{ $prod->unit }}</span>
@@ -268,7 +268,7 @@
                                         <button type="button"
                                                 @click="adjustQty({{ $prod->id }}, -{{ $qtyStep }})"
                                                 aria-label="Kurangi jumlah {{ $prod->name }}"
-                                                class="inline-flex h-9 w-9 items-center justify-center rounded-md bg-white text-slate-800 shadow-sm hover:bg-slate-100 font-bold">
+                                                class="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-slate-800 shadow-sm hover:bg-slate-100 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
                                             -
                                         </button>
                                         <label for="checkout-qty-{{ $prod->id }}" class="sr-only">Jumlah {{ $prod->name }}</label>
@@ -281,7 +281,7 @@
                                         <button type="button"
                                                 @click="adjustQty({{ $prod->id }}, {{ $qtyStep }})"
                                                 aria-label="Tambah jumlah {{ $prod->name }}"
-                                                class="inline-flex h-9 w-9 items-center justify-center rounded-md bg-white text-forest-800 shadow-sm hover:bg-forest-50 font-bold">
+                                                class="inline-flex h-11 w-11 items-center justify-center rounded-md bg-white text-forest-800 shadow-sm hover:bg-forest-50 font-bold focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
                                             +
                                         </button>
                                     </div>
@@ -426,27 +426,27 @@
 
                     <div class="mt-3 rounded-xl border border-slate-200 bg-cream-50 p-4 sm:p-5">
                         <dl class="space-y-2.5 text-sm">
-                            <div class="flex justify-between">
-                                <dt class="text-slate-600">Total Jumlah Box</dt>
-                                <dd class="font-bold text-slate-900 tabular-nums"><span x-text="totalBoxes()">0</span> box</dd>
+                            <div class="flex justify-between gap-3">
+                                <dt class="min-w-0 text-slate-600">Total Jumlah Box</dt>
+                                <dd class="shrink-0 font-bold text-slate-900 tabular-nums"><span x-text="totalBoxes()">0</span> box</dd>
                             </div>
-                            <div class="flex justify-between">
-                                <dt class="text-slate-600">Subtotal Produk</dt>
+                            <div class="flex justify-between gap-3">
+                                <dt class="min-w-0 text-slate-600">Subtotal Produk</dt>
                                 <dd class="font-bold text-slate-900 tabular-nums" x-text="formatRupiah(subtotal())">Rp0</dd>
                             </div>
-                            <div class="flex justify-between">
-                                <dt class="text-slate-600">Ongkos Kirim (Bojonegoro)</dt>
+                            <div class="flex justify-between gap-3">
+                                <dt class="min-w-0 text-slate-600">Ongkos Kirim (Bojonegoro)</dt>
                                 <dd class="font-bold text-forest-800 tabular-nums" x-text="shippingFee() === 0 ? 'Gratis' : formatRupiah(shippingFee())">Gratis</dd>
                             </div>
-                            <div class="flex justify-between border-t border-slate-200 pt-3 text-base">
+                            <div class="flex justify-between gap-3 border-t border-slate-200 pt-3 text-base">
                                 <dt class="font-extrabold text-slate-900">Total Pesanan</dt>
                                 <dd class="font-extrabold text-slate-900 tabular-nums" x-text="formatRupiah(totalAmount())">Rp0</dd>
                             </div>
-                            <div class="flex justify-between rounded-lg bg-emerald-100/80 px-3.5 py-2.5 border border-emerald-300">
+                            <div class="flex justify-between gap-3 rounded-lg border border-emerald-300 bg-emerald-100/80 px-3.5 py-2.5">
                                 <dt class="font-extrabold text-forest-900">Wajib Bayar DP (<span x-text="dpPercentage">50</span>%)</dt>
                                 <dd class="text-base font-extrabold text-forest-800 tabular-nums" x-text="formatRupiah(dpAmount())">Rp0</dd>
                             </div>
-                            <div class="flex justify-between text-xs text-slate-600 pt-1">
+                            <div class="flex justify-between gap-3 pt-1 text-xs text-slate-600">
                                 <dt>Sisa Pelunasan</dt>
                                 <dd class="font-bold tabular-nums" x-text="formatRupiah(remainingPayment())">Rp0</dd>
                             </div>

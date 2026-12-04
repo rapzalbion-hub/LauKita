@@ -5,15 +5,15 @@
             <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-4">
                 <div>
                     <h1 class="text-xl font-extrabold text-slate-900">Pembayaran Pesanan</h1>
-                    <p class="mt-0.5 text-sm font-semibold text-slate-600">No. Pesanan: <strong class="text-slate-900">{{ $order->order_number }}</strong></p>
+                    <p class="mt-0.5 break-all text-sm font-semibold text-slate-600">No. Pesanan: <strong class="text-slate-900">{{ $order->order_number }}</strong></p>
                 </div>
                 <x-status-badge :status="$order->payment_status" :label="$order->payment_status_label" />
             </div>
 
             <!-- Status Banner -->
-            <div class="mt-4 flex items-center gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950">
+            <div class="mt-4 flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950">
                 <x-icon name="clock" class="h-5 w-5 text-amber-800 shrink-0" />
-                <span>
+                <span class="min-w-0 break-words">
                     @if($order->payment_status === 'lunas')
                         Pembayaran telah lunas dan diverifikasi
                     @elseif($order->payment_status === 'dp_terverifikasi')
@@ -27,10 +27,10 @@
             </div>
 
             <!-- Nominal Total & DP sesuai Prototype -->
-            <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4 rounded-xl border border-slate-200 bg-cream-50 p-4">
+            <div class="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-cream-50 p-4 sm:grid-cols-2">
                 <div>
                     <span class="block text-xs font-bold uppercase tracking-wider text-slate-600">Total Pesanan</span>
-                    <span class="mt-1 block text-2xl font-extrabold text-slate-900 tabular-nums">
+                    <span class="mt-1 block break-words text-2xl font-extrabold text-slate-900 tabular-nums">
                         Rp{{ number_format((float) $order->total_amount, 0, ',', '.') }}
                     </span>
                     <span class="mt-0.5 block text-xs text-slate-600">
@@ -40,7 +40,7 @@
 
                 <div>
                     <span class="block text-xs font-bold uppercase tracking-wider text-forest-800">DP ({{ (int) $order->dp_percentage }}%)</span>
-                    <span class="mt-1 block text-2xl font-extrabold text-forest-700 tabular-nums">
+                    <span class="mt-1 block break-words text-2xl font-extrabold text-forest-700 tabular-nums">
                         Rp{{ number_format((float) $order->dp_amount, 0, ',', '.') }}
                     </span>
                     <span class="mt-0.5 block text-xs text-slate-600">
@@ -52,8 +52,8 @@
             <!-- Informasi Rekening & QRIS -->
             <div class="mt-5 rounded-xl border border-slate-200 bg-white p-4 text-sm">
                 <p class="font-bold text-slate-900">Informasi Rekening &amp; QRIS Resmi:</p>
-                <p class="mt-1 text-slate-700">{{ \App\Models\Setting::getValue('bank_accounts', 'BCA 4120987654 a.n. AyamQu Catering') }}</p>
-                <p class="mt-0.5 text-xs text-slate-600">QRIS: {{ \App\Models\Setting::getValue('qris_merchant_name', 'AYAMQU CATERING BOJONEGORO') }}</p>
+                <p class="mt-1 break-words text-slate-700">{{ \App\Models\Setting::getValue('bank_accounts', 'BCA 4120987654 a.n. LauKita Catering') }}</p>
+                <p class="mt-0.5 text-xs text-slate-600">QRIS: {{ \App\Models\Setting::getValue('qris_merchant_name', 'LAUKITA CATERING BOJONEGORO') }}</p>
             </div>
 
             <!-- Form Upload Bukti Pembayaran -->
@@ -64,15 +64,15 @@
                 <fieldset>
                     <legend class="text-sm font-extrabold text-slate-900 mb-2.5">Metode Pembayaran</legend>
                     <div class="space-y-2.5">
-                        <label class="flex items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 hover:border-forest-700">
+                        <label class="flex min-h-11 items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 hover:border-forest-700">
                             <input type="radio" name="payment_method" value="transfer_bank" checked class="h-4 w-4 text-forest-700 focus:ring-forest-700">
                             <span>Transfer Bank (BCA, BNI, BRI)</span>
                         </label>
-                        <label class="flex items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 hover:border-forest-700">
+                        <label class="flex min-h-11 items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 hover:border-forest-700">
                             <input type="radio" name="payment_method" value="qris" class="h-4 w-4 text-forest-700 focus:ring-forest-700">
                             <span>QRIS</span>
                         </label>
-                        <label class="flex items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 hover:border-forest-700">
+                        <label class="flex min-h-11 items-center gap-3 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-900 hover:border-forest-700">
                             <input type="radio" name="payment_method" value="tunai" class="h-4 w-4 text-forest-700 focus:ring-forest-700">
                             <span>Tunai di Dapur Katering</span>
                         </label>
@@ -116,10 +116,10 @@
                 </div>
 
                 <div class="pt-2 flex flex-col sm:flex-row gap-3">
-                    <button type="submit" class="btn-forest flex-1 py-3">
+                    <button type="submit" class="btn-forest min-h-11 flex-1 justify-center py-3">
                         <span>Kirim Bukti Pembayaran</span>
                     </button>
-                    <a href="{{ route('tracking.index', ['order_number' => $order->order_number, 'whatsapp' => $order->customer_whatsapp]) }}" class="btn-forest-outline">
+                    <a href="{{ route('tracking.index', ['order_number' => $order->order_number, 'whatsapp' => $order->customer_whatsapp]) }}" class="btn-forest-outline min-h-11 justify-center">
                         <span>Lacak Status Pesanan</span>
                     </a>
                 </div>
