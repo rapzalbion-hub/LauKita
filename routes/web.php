@@ -1,0 +1,122 @@
+<?php
+
+use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Employee\EmployeeController;
+use App\Http\Controllers\Kitchen\KitchenController;
+use App\Http\Controllers\Owner\OwnerCatalogController;
+use App\Http\Controllers\Owner\OwnerDashboardController;
+use App\Http\Controllers\Owner\OwnerOperationsController;
+use App\Http\Controllers\Owner\OwnerOrderController;
+use App\Http\Controllers\StorefrontController;
+use Illuminate\Support\Facades\Route;
+
+// Public Customer Storefront Routes
+Route::get('/', [StorefrontController::class, 'home'])->name('home');
+Route::get('/menu', [StorefrontController::class, 'menu'])->name('menu.index');
+Route::get('/menu/{slug}', [StorefrontController::class, 'showProduct'])->name('menu.show');
+
+Route::get('/cart', [StorefrontController::class, 'cart'])->name('cart.index');
+Route::post('/cart/add', [StorefrontController::class, 'addToCart'])->name('cart.add');
+Route::put('/cart/update', [StorefrontController::class, 'updateCart'])->name('cart.update');
+Route::delete('/cart/{productId}', [StorefrontController::class, 'removeFromCart'])->name('cart.remove');
+
+Route::get('/checkout', [StorefrontController::class, 'checkout'])->name('checkout.index');
+Route::get('/checkout/capacity', [StorefrontController::class, 'checkCapacity'])->name('checkout.capacity');
+Route::post('/checkout', [StorefrontController::class, 'storeCheckout'])->middleware('throttle:30,1')->name('checkout.store');
+
+Route::get('/payment/{orderNumber}', [StorefrontController::class, 'showPayment'])->name('payment.show');
+Route::post('/payment/{orderNumber}', [StorefrontController::class, 'submitPayment'])->middleware('throttle:20,1')->name('payment.submit');
+
+Route::get('/tracking', [StorefrontController::class, 'tracking'])->name('tracking.index');
+Route::post('/orders/{order}/cancel', [StorefrontController::class, 'cancelCustomerOrder'])->name('customer.orders.cancel');
+
+// Auth Routes
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:15,1')->name('login.submit');
+    Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
+    Route::post('/register', [AuthController::class, 'register'])->name('register.submit');
+});
+
+Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
+Route::get('/dashboard', [AuthController::class, 'redirectDashboard'])->middleware('auth')->name('dashboard');
+
+// Authenticated Customer Order History
+Route::middleware('auth')->group(function () {
+    Route::get('/my-orders', [StorefrontController::class, 'customerOrders'])->name('customer.orders.index');
+});
+
+// Owner Role Routes
+Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->group(function () {
+    Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
+
+    // Orders Management
+    Route::get('/orders', [OwnerOrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [OwnerOrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/confirm', [OwnerOrderController::class, 'confirm'])->name('orders.confirm');
+    Route::post('/orders/{order}/reject', [OwnerOrderController::class, 'reject'])->name('orders.reject');
+    Route::post('/orders/{order}/status', [OwnerOrderController::class, 'updateStatus'])->name('orders.status');
+    Route::post('/orders/{order}/payments', [OwnerOrderController::class, 'recordPayment'])->name('orders.payments.store');
+    Route::post('/orders/{order}/cancel', [OwnerOrderController::class, 'cancel'])->name('orders.cancel');
+    Route::get('/orders/{order}/invoice', [OwnerOrderController::class, 'invoice'])->name('orders.invoice');
+    Route::post('/payments/{payment}/verify', [OwnerOrderController::class, 'verifyPayment'])->name('payments.verify');
+    Route::post('/refunds/{refund}/process', [OwnerOrderController::class, 'processRefund'])->name('refunds.process');
+
+    // Products & Recipes
+    Route::get('/products', [OwnerCatalogController::class, 'products'])->name('products.index');
+    Route::post('/products', [OwnerCatalogController::class, 'storeProduct'])->name('products.store');
+    Route::put('/products/{product}', [OwnerCatalogController::class, 'updateProduct'])->name('products.update');
+
+    Route::get('/recipes', [OwnerCatalogController::class, 'recipes'])->name('recipes.index');
+    Route::put('/recipes/{product}', [OwnerCatalogController::class, 'updateRecipe'])->name('recipes.update');
+
+    // Calendar & Production & Ingredient Recap
+    Route::get('/calendar', [OwnerOperationsController::class, 'calendar'])->name('calendar.index');
+    Route::get('/production', [OwnerOperationsController::class, 'production'])->name('production.index');
+    Route::post('/production/tasks/{task}/toggle', [OwnerOperationsController::class, 'toggleProductionTask'])->name('production.tasks.toggle');
+    Route::post('/production/checklists/{checklist}/toggle', [OwnerOperationsController::class, 'toggleIngredientChecklist'])->name('production.checklists.toggle');
+    Route::post('/production/assign-shopping', [OwnerOperationsController::class, 'assignShopping'])->name('production.assign-shopping');
+
+    // Inventory, Suppliers & Purchases
+    Route::get('/inventory', [OwnerOperationsController::class, 'inventory'])->name('inventory.index');
+    Route::post('/inventory/ingredients', [OwnerOperationsController::class, 'storeIngredient'])->name('inventory.ingredients.store');
+    Route::post('/inventory/movements', [OwnerOperationsController::class, 'recordStockMovement'])->name('inventory.movements.store');
+    Route::post('/suppliers', [OwnerOperationsController::class, 'storeSupplier'])->name('suppliers.store');
+
+    Route::get('/purchases', [OwnerOperationsController::class, 'purchases'])->name('purchases.index');
+    Route::post('/purchases', [OwnerOperationsController::class, 'storePurchase'])->name('purchases.store');
+
+    // Expenses & Finance & Reports
+    Route::get('/expenses', [OwnerOperationsController::class, 'expenses'])->name('expenses.index');
+    Route::post('/expenses', [OwnerOperationsController::class, 'storeExpense'])->name('expenses.store');
+    Route::get('/finance', [OwnerOperationsController::class, 'finance'])->name('finance.index');
+    Route::get('/reports', [OwnerOperationsController::class, 'reports'])->name('reports.index');
+
+    // Employees, Customers & Settings
+    Route::get('/employees', [OwnerOperationsController::class, 'employees'])->name('employees.index');
+    Route::post('/employees', [OwnerOperationsController::class, 'storeEmployee'])->name('employees.store');
+    Route::post('/employees/{user}/toggle', [OwnerOperationsController::class, 'toggleEmployeeStatus'])->name('employees.toggle');
+    Route::post('/employees/{user}/reset-password', [OwnerOperationsController::class, 'resetEmployeePassword'])->name('employees.reset-password');
+    Route::post('/tasks', [OwnerOperationsController::class, 'storeTask'])->name('tasks.store');
+
+    Route::get('/customers', [OwnerOperationsController::class, 'customers'])->name('customers.index');
+    Route::get('/settings', [OwnerOperationsController::class, 'settings'])->name('settings.index');
+    Route::put('/settings', [OwnerOperationsController::class, 'updateSettings'])->name('settings.update');
+});
+
+// Kitchen (Juru Masak) Role Routes
+Route::middleware(['auth', 'role:juru_masak|owner'])->prefix('kitchen')->name('kitchen.')->group(function () {
+    Route::get('/dashboard', [KitchenController::class, 'dashboard'])->name('dashboard');
+    Route::get('/ingredients', [KitchenController::class, 'ingredients'])->name('ingredients');
+    Route::post('/tasks/{task}/toggle', [KitchenController::class, 'toggleStage'])->name('tasks.toggle');
+    Route::post('/checklists/{checklist}/toggle', [KitchenController::class, 'toggleIngredient'])->name('checklists.toggle');
+    Route::post('/notes', [KitchenController::class, 'updateKitchenNotes'])->name('notes.update');
+    Route::post('/orders/{order}/status', [KitchenController::class, 'updateOrderStatus'])->name('orders.status');
+});
+
+// Employee (Karyawan) Role Routes
+Route::middleware(['auth', 'role:karyawan|owner'])->prefix('employee')->name('employee.')->group(function () {
+    Route::get('/dashboard', [EmployeeController::class, 'dashboard'])->name('dashboard');
+    Route::post('/tasks/{task}/status', [EmployeeController::class, 'updateTaskStatus'])->name('tasks.status');
+    Route::post('/purchases', [EmployeeController::class, 'storePurchase'])->name('purchases.store');
+});
