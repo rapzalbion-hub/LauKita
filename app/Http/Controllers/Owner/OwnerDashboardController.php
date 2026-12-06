@@ -8,6 +8,7 @@ use App\Models\Ingredient;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\Setting;
 use App\Services\FinanceService;
 use Carbon\Carbon;
@@ -29,7 +30,7 @@ class OwnerDashboardController extends Controller
         if ($isRangeMode) {
             $selectedDate = $todayDate;
             $periodStart = $today->copy();
-            $periodEnd = $today->copy()->addDays(7);
+            $periodEnd = $today->copy()->addDays(6);
             $periodTitle = '7 Hari Kedepan';
             $periodSubtitle = $periodStart->translatedFormat('d M') . ' - ' . $periodEnd->translatedFormat('d M Y');
         } else {
@@ -71,7 +72,7 @@ class OwnerDashboardController extends Controller
         // Ringkasan Harian 7 Hari Kedepan (untuk navigasi cepat per tanggal)
         $dailyScheduleSummary = [];
         $summaryStart = $isRangeMode ? $today->copy() : $periodStart->copy();
-        for ($i = 0; $i <= 7; $i++) {
+        for ($i = 0; $i < 7; $i++) {
             $dayCarbon = $summaryStart->copy()->addDays($i);
             $dayStr = $dayCarbon->toDateString();
             $dayOrders = Order::whereDate('delivery_date', $dayStr)
@@ -106,7 +107,7 @@ class OwnerDashboardController extends Controller
         $previousWeekData = [];
         $chartStart = $isRangeMode ? $today->copy() : $periodStart->copy();
 
-        for ($i = 0; $i < 8; $i++) {
+        for ($i = 0; $i < 7; $i++) {
             $dayCurCarbon = $chartStart->copy()->addDays($i);
             $dayCur = $dayCurCarbon->toDateString();
             $dayPrev = $dayCurCarbon->copy()->subDays(7)->toDateString();
@@ -133,6 +134,25 @@ class OwnerDashboardController extends Controller
             ->orderByDesc('total_qty')
             ->limit(5)
             ->get();
+
+        $packageProducts = Product::query()
+            ->whereIn('code', ['PKT-A', 'PKT-B', 'PKT-C'])
+            ->orderBy('code')
+            ->get(['id', 'code', 'name']);
+        $packageQuantities = OrderItem::query()
+            ->selectRaw('product_id, SUM(quantity) as total_qty')
+            ->whereIn('product_id', $packageProducts->pluck('id'))
+            ->whereHas('order', function ($q) use ($periodStart, $periodEnd) {
+                $q->whereNotIn('status', ['dibatalkan', 'ditolak'])
+                    ->whereDate('delivery_date', '>=', $periodStart->toDateString())
+                    ->whereDate('delivery_date', '<=', $periodEnd->toDateString());
+            })
+            ->groupBy('product_id')
+            ->pluck('total_qty', 'product_id');
+        $packageMixLabels = $packageProducts->pluck('name')->values();
+        $packageMixData = $packageProducts
+            ->map(fn (Product $product) => (int) ($packageQuantities[$product->id] ?? 0))
+            ->values();
 
         // Daftar Pesanan sesuai periode/tanggal terpilih
         $latestOrders = $periodOrders->take(10);
@@ -168,6 +188,8 @@ class OwnerDashboardController extends Controller
             'currentWeekData' => $currentWeekData,
             'previousWeekData' => $previousWeekData,
             'topProducts' => $topProducts,
+            'packageMixLabels' => $packageMixLabels,
+            'packageMixData' => $packageMixData,
             'latestOrders' => $latestOrders,
             'lowStockIngredients' => $lowStockIngredients,
             'pendingVerificationsCount' => $pendingVerificationsCount,

@@ -20,6 +20,8 @@ export default {
                 'warm-brown': '#8A5032',
                 'soft-orange': '#FFA261',
                 'dark-brown': '#402719',
+                sidebar: '#4A2E1C',
+                'terracotta-strong': '#C34B00',
                 forest: {
                     50: '#FFF7EC',
                     100: '#F9EBDD',

@@ -699,17 +699,16 @@ class AyamQuCateringTest extends TestCase
             'status' => 'pending',
         ]);
 
-        // 1. OWNER DASHBOARD: default shows 7 days ahead, date picker filters to chosen date
+        // 1. OWNER DASHBOARD: the seven-day period is today through +6 days.
         $this->actingAs($owner)
             ->get(route('owner.dashboard'))
             ->assertOk()
             ->assertSee('7 Hari Kedepan')
             ->assertSee($orderInRange->order_number)
-            ->assertSee($orderDay7->order_number)
-            ->assertViewHas('ordersTodayCount', 2)
-            ->assertViewHas('boxesTodayCount', 55)
+            ->assertViewHas('ordersTodayCount', 1)
+            ->assertViewHas('boxesTodayCount', 30)
             ->assertViewHas('latestOrders', fn ($orders) => $orders->contains('id', $orderInRange->id)
-                && $orders->contains('id', $orderDay7->id)
+                && ! $orders->contains('id', $orderDay7->id)
                 && ! $orders->contains('id', $orderOutOfRange->id))
             ->assertSee('name="date"', false);
 

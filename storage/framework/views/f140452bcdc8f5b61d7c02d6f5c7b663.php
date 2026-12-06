@@ -72,7 +72,7 @@
     <title><?php echo e($title); ?> - <?php echo e($appName); ?></title>
     <?php echo app('Illuminate\Foundation\Vite')(['resources/css/app.css', 'resources/js/app.js']); ?>
 </head>
-<body class="h-screen h-[100dvh] overflow-hidden bg-cream-100 text-slate-900 overscroll-none" x-data="{ sidebarOpen: false }">
+<body class="h-screen h-[100dvh] overflow-hidden bg-cream-100 text-slate-900 overscroll-none" x-data="{ sidebarOpen: false, sidebarCollapsed: false }">
     <a href="#dashboard-main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-forest-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white">
         Langsung ke area kerja
     </a>
@@ -82,30 +82,48 @@
         <div x-show="sidebarOpen"
              @click="sidebarOpen = false"
              style="display: none;"
-             class="fixed inset-0 z-40 bg-forest-950/70 lg:hidden"
+             class="fixed inset-0 z-40 bg-sidebar/70 lg:hidden"
              aria-hidden="true"></div>
 
         <!-- Sidebar gelap menjaga navigasi operasional terpisah dari area kerja. -->
         <aside id="internal-sidebar"
-               :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+               :class="{
+                   'translate-x-0': sidebarOpen,
+                   '-translate-x-full lg:translate-x-0': !sidebarOpen,
+                   'lg:w-[4.5rem]': sidebarCollapsed,
+                   'lg:w-64': !sidebarCollapsed
+               }"
                @keydown.escape.window="sidebarOpen = false"
                aria-label="Navigasi Sidebar"
-               class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col bg-forest-900 text-white transition-transform duration-200 lg:static lg:h-full lg:shrink-0">
+               class="fixed inset-y-0 left-0 z-50 flex w-64 flex-col overflow-hidden bg-sidebar text-white transition-[width,transform] duration-200 lg:static lg:h-full lg:shrink-0">
 
             <!-- Brand Header -->
-            <div class="flex items-center justify-between border-b border-forest-800 px-5 py-4">
-                <a href="<?php echo e(route('home')); ?>" class="flex items-center gap-3">
-                    <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-soft-orange text-forest-950 font-extrabold">
-                        <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+            <div class="flex min-h-[72px] items-center justify-between gap-2 border-b border-white/10 px-3 py-3 lg:px-4">
+                <a x-show="!sidebarCollapsed" href="<?php echo e(route('home')); ?>" class="flex min-w-0 items-center gap-3 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white">
+                    <span class="flex h-11 w-14 shrink-0 items-center justify-center rounded-lg bg-cream-100 px-1">
+                        <img src="<?php echo e(asset('images/logo.webp')); ?>" alt="LauKita" width="380" height="270" class="max-h-10 w-full object-contain">
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block truncate text-sm font-bold leading-tight text-white"><?php echo e($roleTitle); ?></span>
+                        <span class="mt-0.5 block text-xs font-medium text-white/70"><?php echo e(ucfirst(str_replace('_', ' ', $effectiveRole))); ?></span>
+                    </span>
+                </a>
+                <button type="button"
+                        @click="sidebarCollapsed = !sidebarCollapsed"
+                        :aria-label="sidebarCollapsed ? 'Perluas sidebar' : 'Ciutkan sidebar'"
+                        :aria-expanded="(!sidebarCollapsed).toString()"
+                        title="Ciutkan atau perluas sidebar"
+                        class="hidden h-9 w-9 shrink-0 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:inline-flex">
+                    <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'chef','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'menu','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
 <?php $component->withName('icon'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
 <?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['name' => 'chef','class' => 'h-5 w-5']); ?>
+<?php $component->withAttributes(['name' => 'menu','class' => 'h-5 w-5']); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
@@ -116,16 +134,11 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?>
-                    </span>
-                    <div>
-                        <span class="block text-base font-extrabold tracking-tight text-white leading-tight"><?php echo e($roleTitle); ?></span>
-                        <span class="block text-xs font-medium text-emerald-200"><?php echo e(ucfirst(str_replace('_', ' ', $effectiveRole))); ?></span>
-                    </div>
-                </a>
+                </button>
                 <button type="button"
                         @click="sidebarOpen = false"
                         aria-label="Tutup sidebar"
-                        class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-emerald-100 hover:bg-forest-800 lg:hidden">
+                        class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white lg:hidden">
                     <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'x','class' => 'h-5 w-5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
@@ -151,18 +164,81 @@
 
             <!-- Role Switcher shortcut if logged in as Owner -->
             <?php if($user && $user->isOwner()): ?>
-                <div class="border-b border-forest-800 bg-forest-950/40 px-4 py-2.5">
-                    <p class="text-[11px] font-bold uppercase tracking-wider text-emerald-300">Akses Cepat Portal</p>
-                    <div class="mt-1.5 grid grid-cols-3 gap-1.5 text-xs font-semibold">
-                        <a href="<?php echo e(route('owner.dashboard')); ?>" class="rounded-md px-2 py-1.5 text-center <?php echo e($effectiveRole === 'owner' ? 'bg-forest-700 text-white font-bold' : 'text-emerald-100 hover:bg-forest-800'); ?>">Owner</a>
-                        <a href="<?php echo e(route('kitchen.dashboard')); ?>" class="rounded-md px-2 py-1.5 text-center <?php echo e($effectiveRole === 'juru_masak' ? 'bg-forest-700 text-white font-bold' : 'text-emerald-100 hover:bg-forest-800'); ?>">Dapur</a>
-                        <a href="<?php echo e(route('employee.dashboard')); ?>" class="rounded-md px-2 py-1.5 text-center <?php echo e($effectiveRole === 'karyawan' ? 'bg-forest-700 text-white font-bold' : 'text-emerald-100 hover:bg-forest-800'); ?>">Karyawan</a>
+                <div class="border-b border-white/10 px-3 py-2.5 lg:px-4">
+                    <p x-show="!sidebarCollapsed" class="text-[11px] font-bold uppercase tracking-wider text-white/65">Akses Cepat Portal</p>
+                    <div class="mt-1.5 grid gap-1.5 text-xs font-semibold" :class="sidebarCollapsed ? 'grid-cols-1' : 'grid-cols-3'">
+                        <a href="<?php echo e(route('owner.dashboard')); ?>" title="Owner" class="flex min-h-9 items-center justify-center gap-1 rounded-md px-2 text-center <?php echo e($effectiveRole === 'owner' ? 'bg-terracotta-strong text-white font-bold' : 'text-white/80 hover:bg-white/10 hover:text-white'); ?>">
+                            <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'dashboard','class' => 'h-4 w-4 shrink-0']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'dashboard','class' => 'h-4 w-4 shrink-0']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?><span x-show="!sidebarCollapsed">Owner</span><span class="sr-only">Owner</span>
+                        </a>
+                        <a href="<?php echo e(route('kitchen.dashboard')); ?>" title="Dapur" class="flex min-h-9 items-center justify-center gap-1 rounded-md px-2 text-center <?php echo e($effectiveRole === 'juru_masak' ? 'bg-terracotta-strong text-white font-bold' : 'text-white/80 hover:bg-white/10 hover:text-white'); ?>">
+                            <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'chef','class' => 'h-4 w-4 shrink-0']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'chef','class' => 'h-4 w-4 shrink-0']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?><span x-show="!sidebarCollapsed">Dapur</span><span class="sr-only">Dapur</span>
+                        </a>
+                        <a href="<?php echo e(route('employee.dashboard')); ?>" title="Karyawan" class="flex min-h-9 items-center justify-center gap-1 rounded-md px-2 text-center <?php echo e($effectiveRole === 'karyawan' ? 'bg-terracotta-strong text-white font-bold' : 'text-white/80 hover:bg-white/10 hover:text-white'); ?>">
+                            <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'users','class' => 'h-4 w-4 shrink-0']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'users','class' => 'h-4 w-4 shrink-0']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?><span x-show="!sidebarCollapsed">Karyawan</span><span class="sr-only">Karyawan</span>
+                        </a>
                     </div>
                 </div>
             <?php endif; ?>
 
             <!-- Navigation Links -->
-            <nav aria-label="Menu Operasional" class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+            <nav aria-label="Menu Operasional" class="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-2 py-3 space-y-1 lg:px-3">
                 <?php $__currentLoopData = $navItems; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $item): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                     <?php
                         $url = route($item['route'], $item['query'] ?? []) . ($item['hash'] ?? '');
@@ -180,18 +256,20 @@
                         }
                     ?>
                     <a href="<?php echo e($url); ?>"
-                       class="flex items-center gap-3 rounded-lg px-3.5 py-2.5 text-sm transition-colors min-h-[44px] <?php echo e($isActive ? 'bg-forest-700 text-white font-bold shadow-sm' : 'text-emerald-100 font-medium hover:bg-forest-800 hover:text-white'); ?>"
+                       title="<?php echo e($item['label']); ?>"
+                       :class="sidebarCollapsed ? 'justify-center px-3' : 'gap-3 px-3.5'"
+                       class="flex items-center rounded-lg py-2.5 text-sm transition-colors min-h-[44px] <?php echo e($isActive ? 'bg-terracotta-strong text-white font-bold shadow-sm' : 'text-white/85 font-medium hover:bg-white/10 hover:text-white'); ?>"
                        <?php if($isActive): ?> aria-current="page" <?php endif; ?>>
                         <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
-<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => $item['icon'],'class' => 'h-4 w-4 shrink-0']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => $item['icon'],'class' => 'h-[18px] w-[18px] shrink-0']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
 <?php $component->withName('icon'); ?>
 <?php if ($component->shouldRender()): ?>
 <?php $__env->startComponent($component->resolveView(), $component->data()); ?>
 <?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
 <?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
 <?php endif; ?>
-<?php $component->withAttributes(['name' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($item['icon']),'class' => 'h-4 w-4 shrink-0']); ?>
+<?php $component->withAttributes(['name' => \Illuminate\View\Compilers\BladeCompiler::sanitizeComponentAttribute($item['icon']),'class' => 'h-[18px] w-[18px] shrink-0']); ?>
 <?php echo $__env->renderComponent(); ?>
 <?php endif; ?>
 <?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
@@ -202,27 +280,27 @@
 <?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
 <?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
 <?php endif; ?>
-                        <span><?php echo e($item['label']); ?></span>
+                        <span x-show="!sidebarCollapsed" x-transition.opacity.duration.150ms><?php echo e($item['label']); ?></span>
                     </a>
                 <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
             </nav>
 
             <!-- User Profile Footer -->
-            <div class="border-t border-forest-800 bg-forest-950/50 p-4">
-                <div class="flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft-orange text-xs font-extrabold text-forest-950">
+            <div class="border-t border-white/10 bg-black/10 p-3 lg:p-4">
+                <div class="flex items-center justify-between gap-2" :class="sidebarCollapsed ? 'lg:flex-col lg:justify-center' : ''">
+                    <div class="flex min-w-0 items-center gap-2.5" :class="sidebarCollapsed ? 'lg:justify-center' : ''">
+                        <span title="<?php echo e($user?->name ?? 'Owner'); ?>" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft-orange text-xs font-extrabold text-dark-brown">
                             <?php echo e(strtoupper(substr($user?->name ?? 'U', 0, 2))); ?>
 
                         </span>
-                        <div class="min-w-0">
+                        <div x-show="!sidebarCollapsed" class="min-w-0">
                             <p class="truncate text-xs font-bold text-white"><?php echo e($user?->name ?? 'Pengguna'); ?></p>
                             <p class="truncate text-[11px] text-emerald-200"><?php echo e($user?->email ?? ''); ?></p>
                         </div>
                     </div>
                     <form method="POST" action="<?php echo e(route('logout')); ?>">
                         <?php echo csrf_field(); ?>
-                        <button type="submit" aria-label="Keluar dari akun" title="Keluar" class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-emerald-200 hover:bg-forest-800 hover:text-white">
+                        <button type="submit" aria-label="Keluar dari akun" title="Keluar" class="inline-flex h-10 w-10 items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white">
                             <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
 <?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
 <?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'logout','class' => 'h-4 w-4']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
@@ -246,8 +324,28 @@
                         </button>
                     </form>
                 </div>
-                <div class="mt-2.5 pt-2.5 border-t border-forest-800/80 flex items-center justify-between text-xs text-emerald-200">
-                    <a href="<?php echo e(route('home')); ?>" class="hover:text-white underline inline-flex items-center gap-1">
+                <div x-show="!sidebarCollapsed" class="mt-2.5 flex items-center justify-between border-t border-white/10 pt-2.5 text-xs text-white/75">
+                    <a href="<?php echo e(route('home')); ?>" class="inline-flex items-center gap-1 hover:text-white underline underline-offset-2">
+                        <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'home','class' => 'h-3.5 w-3.5']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'home','class' => 'h-3.5 w-3.5']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
                         <span>Lihat Website Pelanggan</span>
                     </a>
                 </div>
@@ -257,7 +355,7 @@
         <!-- Main Workspace Column -->
         <div class="flex flex-1 flex-col min-w-0 h-full overflow-hidden">
             <!-- Topbar -->
-            <header class="relative z-30 flex flex-wrap min-h-[72px] shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-cream-50 px-4 py-3 sm:px-6">
+            <header class="relative z-30 flex min-h-[72px] shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
                 <div class="flex items-center gap-3">
                     <button type="button"
                             @click="sidebarOpen = true"
@@ -294,7 +392,7 @@
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3">
+                <div class="flex w-full min-w-0 items-center gap-2 lg:w-auto">
                     <?php if(isset($headerActions)): ?>
                         <?php echo e($headerActions); ?>
 
@@ -327,7 +425,7 @@
             </header>
 
             <!-- Scrollable Content Wrapper -->
-            <div class="flex-1 overflow-y-auto overscroll-none">
+            <div class="dashboard-scroll min-h-0 flex-1 overflow-y-auto overscroll-none">
                 <!-- Alerts -->
                 <div class="px-4 sm:px-6">
                     <?php if(session('success')): ?>
