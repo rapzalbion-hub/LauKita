@@ -14,14 +14,14 @@
     <title>{{ $title ? "{$title} - {$appName}" : "{$appName} - Katering Nasi Box & Tumpeng Bojonegoro" }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen flex flex-col bg-cream-100 text-slate-900 pt-[calc(4.5rem+env(safe-area-inset-top))] pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 overscroll-none" x-data="{ mobileMenuOpen: false }">
+<body class="min-h-screen flex flex-col bg-cream-100 text-slate-900 pt-[calc(4.5rem+env(safe-area-inset-top))] pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 overscroll-none" x-data="{ mobileMenuOpen: false, accountMenuOpen: false }">
     <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-forest-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white">
         Langsung ke konten utama
     </a>
 
     <!-- Header / Navbar Pelanggan sesuai Prototype (Fixed di atas tanpa space) -->
     <header class="fixed top-0 left-0 right-0 z-40 border-b border-slate-200 bg-cream-50">
-        <div class="mx-auto flex h-[calc(4.5rem+env(safe-area-inset-top))] max-w-6xl items-center justify-between px-4 pt-[env(safe-area-inset-top)] sm:px-6">
+        <div class="relative mx-auto flex h-[calc(4.5rem+env(safe-area-inset-top))] max-w-6xl items-center justify-between px-4 pt-[env(safe-area-inset-top)] sm:px-6">
             <a href="{{ route('home') }}" class="flex min-h-11 min-w-0 items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-700" aria-label="LauKita Catering, beranda">
                 <img src="{{ asset('images/logo.webp') }}" alt="LauKita Catering Lezat, Untuk Kita" width="380" height="254" class="h-14 w-auto max-w-[110px] object-contain">
             </a>
@@ -58,9 +58,15 @@
                 </a>
 
                 @auth
-                    <a href="{{ route('dashboard') }}" class="btn-forest-outline">
-                        <span>Dashboard ({{ ucfirst(str_replace('_', ' ', auth()->user()->role)) }})</span>
-                    </a>
+                    @if(auth()->user()->isPelanggan())
+                        <a href="{{ route('customer.orders.index') }}" class="btn-forest-outline">
+                            <span>Riwayat Pesanan</span>
+                        </a>
+                    @else
+                        <a href="{{ route('dashboard') }}" class="btn-forest-outline">
+                            <span>Dashboard ({{ ucfirst(str_replace('_', ' ', auth()->user()->role)) }})</span>
+                        </a>
+                    @endif
                 @else
                     <a href="{{ route('login') }}" class="text-sm font-semibold text-slate-700 hover:text-forest-800 px-3 py-2 min-h-[44px] inline-flex items-center">
                         Masuk
@@ -70,6 +76,11 @@
                 <a href="{{ route('checkout.index') }}" class="btn-forest">
                     <span>Pesan Sekarang</span>
                 </a>
+                @auth
+                    @if(auth()->user()->isPelanggan())
+                        <x-customer-account-menu />
+                    @endif
+                @endauth
             </div>
 
             <!-- Mobile Hamburger Trigger -->
@@ -91,6 +102,11 @@
                     <x-icon name="menu" class="h-5 w-5" />
                     <span>Menu</span>
                 </button>
+                @auth
+                    @if(auth()->user()->isPelanggan())
+                        <x-customer-account-menu />
+                    @endif
+                @endauth
             </div>
         </div>
 
@@ -106,11 +122,11 @@
                 <a href="{{ route('checkout.index') }}" class="min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">Form Pemesanan</a>
                 <a href="{{ route('tracking.index') }}" class="min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-slate-800 hover:bg-forest-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">Tracking Pesanan</a>
                 @auth
-                    <a href="{{ route('dashboard') }}" class="min-h-11 rounded-lg bg-forest-50 px-3 py-2.5 text-sm font-bold text-forest-900">Buka Dashboard ({{ auth()->user()->name }})</a>
-                    <form method="POST" action="{{ route('logout') }}">
-                        @csrf
-                        <button type="submit" class="min-h-11 w-full rounded-lg px-3 py-2.5 text-left text-sm font-semibold text-red-700 hover:bg-red-50">Keluar</button>
-                    </form>
+                    @if(auth()->user()->isPelanggan())
+                        <a href="{{ route('customer.orders.index') }}" class="min-h-11 rounded-lg bg-forest-50 px-3 py-2.5 text-sm font-bold text-forest-900">Riwayat Pesanan Saya</a>
+                    @else
+                        <a href="{{ route('dashboard') }}" class="min-h-11 rounded-lg bg-forest-50 px-3 py-2.5 text-sm font-bold text-forest-900">Buka Dashboard</a>
+                    @endif
                 @else
                     <a href="{{ route('login') }}" class="min-h-11 rounded-lg px-3 py-2.5 text-sm font-semibold text-forest-800 hover:bg-forest-50">Masuk Akun / Staff</a>
                 @endauth

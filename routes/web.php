@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\Customer\CustomerProfileController;
 use App\Http\Controllers\Employee\EmployeeController;
 use App\Http\Controllers\Kitchen\KitchenController;
 use App\Http\Controllers\Owner\OwnerCatalogController;
@@ -44,6 +45,12 @@ Route::get('/dashboard', [AuthController::class, 'redirectDashboard'])->middlewa
 // Authenticated Customer Order History
 Route::middleware('auth')->group(function () {
     Route::get('/my-orders', [StorefrontController::class, 'customerOrders'])->name('customer.orders.index');
+});
+
+Route::middleware(['auth', 'role:pelanggan'])->prefix('customer')->name('customer.')->group(function () {
+    Route::get('/profile', [CustomerProfileController::class, 'edit'])->name('profile.edit');
+    Route::post('/profile/photo', [CustomerProfileController::class, 'updatePhoto'])->name('profile.photo.update');
+    Route::put('/profile/password', [CustomerProfileController::class, 'updatePassword'])->name('profile.password.update');
 });
 
 // Owner Role Routes
