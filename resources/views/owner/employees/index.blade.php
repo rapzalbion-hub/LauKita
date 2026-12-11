@@ -29,13 +29,27 @@
                                         <span class="rounded bg-forest-50 px-2 py-0.5 text-xs font-bold uppercase text-forest-900 border border-forest-200">
                                             {{ $member->role }}
                                         </span>
-                                        <span class="block text-xs text-slate-600 mt-0.5">{{ $member->job_title }}</span>
+                                        <span class="block text-xs text-slate-600 mt-0.5">{{ \App\Models\User::EMPLOYEE_TYPES[$member->employee_type] ?? $member->job_title }}</span>
                                     </td>
                                     <td class="px-4 py-3 text-center font-bold tabular-nums">{{ $member->assigned_tasks_count }}</td>
                                     <td class="px-4 py-3 text-center">
                                         <x-status-badge :status="$member->is_active ? 'tersedia' : 'dibatalkan'" :label="$member->is_active ? 'Aktif' : 'Nonaktif'" />
                                     </td>
                                     <td class="px-4 py-3 text-right">
+                                        @if($member->isKaryawan())
+                                            <form method="POST" action="{{ route('owner.employees.specialization.update', $member) }}" class="mb-2 flex items-center justify-end gap-1.5">
+                                                @csrf
+                                                @method('PUT')
+                                                <label for="employee-type-{{ $member->id }}" class="sr-only">Spesialisasi {{ $member->name }}</label>
+                                                <select id="employee-type-{{ $member->id }}" name="employee_type" class="max-w-44 rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
+                                                    <option value="">Pilih spesialisasi</option>
+                                                    @foreach(\App\Models\User::EMPLOYEE_TYPES as $type => $label)
+                                                        <option value="{{ $type }}" @selected($member->employee_type === $type)>{{ $label }}</option>
+                                                    @endforeach
+                                                </select>
+                                                <button type="submit" class="btn-neutral px-2.5 py-1.5 text-xs">Simpan</button>
+                                            </form>
+                                        @endif
                                         @if($member->id !== auth()->id())
                                             <form method="POST" action="{{ route('owner.employees.toggle', $member->id) }}" class="inline">
                                                 @csrf
@@ -142,7 +156,7 @@
 
             <div class="card-surface p-6">
                 <h2 class="text-base font-extrabold text-slate-900">Tambah Akun Karyawan / Juru Masak</h2>
-                <form method="POST" action="{{ route('owner.employees.store') }}" class="mt-4 space-y-3">
+        <form method="POST" action="{{ route('owner.employees.store') }}" class="mt-4 space-y-3">
                     @csrf
                     <div>
                         <label for="emp-name" class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
@@ -162,8 +176,13 @@
                             </select>
                         </div>
                         <div>
-                            <label for="emp-job" class="block text-xs font-bold text-slate-700 mb-1">Penugasan</label>
-                            <input type="text" id="emp-job" name="job_title" placeholder="Packing & Pengiriman" class="input-catering">
+                            <label for="emp-type" class="block text-xs font-bold text-slate-700 mb-1">Spesialisasi Karyawan</label>
+                            <select id="emp-type" name="employee_type" class="input-catering">
+                                <option value="">Pilih jika role Karyawan</option>
+                                @foreach(\App\Models\User::EMPLOYEE_TYPES as $type => $label)
+                                    <option value="{{ $type }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
                         </div>
                     </div>
                     <div>

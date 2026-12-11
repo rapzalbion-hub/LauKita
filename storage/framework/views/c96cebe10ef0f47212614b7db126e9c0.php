@@ -81,7 +81,7 @@
                     <button type="button"
                             @click="document.getElementById('email').value='karyawan1@ayamqu.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
-                        <span class="block font-bold text-forest-900">Karyawan 1 (Belanja)</span>
+                        <span class="block font-bold text-forest-900">Karyawan 1 (Pembayaran)</span>
                         <span class="text-[11px] text-slate-600">Akun Karyawan</span>
                     </button>
                     <button type="button"

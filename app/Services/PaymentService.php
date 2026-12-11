@@ -17,12 +17,31 @@ class PaymentService
     public function submitPayment(Order $order, array $data): Payment
     {
         return DB::transaction(function () use ($order, $data) {
-            $type = $data['transaction_type'] ?? ($order->paid_amount <= 0 ? 'dp' : 'pelunasan');
-            $amount = isset($data['amount']) && (float) $data['amount'] > 0
-                ? round((float) $data['amount'], 2)
-                : ($type === 'dp' ? (float) $order->dp_amount : (float) $order->remaining_amount);
-
             $autoVerify = (bool) ($data['auto_verify'] ?? false);
+            if (! $autoVerify && in_array($order->status, ['dibatalkan', 'ditolak', 'selesai'], true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Pesanan ini tidak menerima pembayaran baru.']);
+            }
+            if (! $autoVerify && ! $order->confirmed_at) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Pembayaran dapat dilakukan setelah Admin Pesanan mengonfirmasi pesanan.']);
+            }
+            if (! $autoVerify && $order->payments()->where('verification_status', 'pending')->exists()) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Bukti pembayaran sebelumnya masih menunggu verifikasi.']);
+            }
+            $type = $autoVerify
+                ? ($data['transaction_type'] ?? 'pelunasan')
+                : ((float) $order->paid_amount < (float) $order->dp_amount ? 'dp' : 'pelunasan');
+            // Customer uploads cannot change the required DP or settlement amount from the browser.
+            $amount = $autoVerify && isset($data['amount'])
+                ? round((float) $data['amount'], 2)
+                : round($type === 'dp'
+                    ? max(0, (float) $order->dp_amount - (float) $order->paid_amount)
+                    : (float) $order->remaining_amount, 2);
+            if ($amount <= 0) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Tidak ada tagihan yang perlu dibayar.']);
+            }
+            if (! $autoVerify && blank($data['proof_path'] ?? null)) {
+                throw \Illuminate\Validation\ValidationException::withMessages(['proof_file' => 'Bukti pembayaran wajib diunggah.']);
+            }
 
             $payment = Payment::create([
                 'payment_number' => 'PAY-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4)),
@@ -65,6 +84,15 @@ class PaymentService
                         "/owner/orders/{$order->id}"
                     ));
                 }
+                $orderAdmins = User::where('role', 'karyawan')->where('employee_type', 'admin_pesanan')->where('is_active', true)->get();
+                if ($orderAdmins->isNotEmpty()) {
+                    Notification::send($orderAdmins, new CateringDatabaseNotification(
+                        'Bukti Pembayaran Menunggu Verifikasi',
+                        "Pembayaran {$payment->payment_number} untuk pesanan {$order->order_number} perlu diperiksa.",
+                        'pembayaran_masuk',
+                        "/employee/admin/orders/{$order->id}"
+                    ));
+                }
             }
 
             AuditLog::record(
@@ -79,8 +107,14 @@ class PaymentService
 
     public function verifyPayment(Payment $payment, bool $approved = true, ?string $notes = null, ?int $verifierId = null): Payment
     {
+        if (! $approved && blank($notes)) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['notes' => 'Alasan penolakan wajib diisi.']);
+        }
         return DB::transaction(function () use ($payment, $approved, $notes, $verifierId) {
             $order = Order::lockForUpdate()->findOrFail($payment->order_id);
+            if ($payment->verification_status !== 'pending') {
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Pembayaran ini sudah diverifikasi sebelumnya.']);
+            }
 
             $payment->update([
                 'verification_status' => $approved ? 'verified' : 'rejected',
@@ -112,6 +146,14 @@ class PaymentService
                 $payment
             );
 
+            if ($order->user) {
+                $title = $approved ? 'Pembayaran diterima' : 'Pembayaran ditolak';
+                $message = $approved
+                    ? "Pembayaran {$payment->payment_number} untuk pesanan {$order->order_number} berhasil diverifikasi."
+                    : "Pembayaran {$payment->payment_number} ditolak. Alasan: {$notes}";
+                $order->user->notify(new CateringDatabaseNotification($title, $message, $approved ? 'pembayaran_diterima' : 'pembayaran_ditolak', '/my-orders'));
+            }
+
             return $payment->fresh('order');
         });
     }
@@ -137,10 +179,14 @@ class PaymentService
         }
 
         $newOrderStatus = $order->status;
-        if (in_array($order->status, ['pesanan_dibuat', 'menunggu_dp'], true) && $verifiedPaid >= $dpAmount) {
+        if ($order->confirmed_at && in_array($order->status, ['pesanan_dibuat', 'menunggu_dp', 'dikonfirmasi'], true) && $verifiedPaid >= $dpAmount) {
             $newOrderStatus = 'dp_diverifikasi';
         }
+        if ($order->status === 'terkirim' && $remaining <= 0) {
+            $newOrderStatus = 'selesai';
+        }
 
+        $previousStatus = $order->status;
         $order->update([
             'paid_amount' => round($verifiedPaid, 2),
             'remaining_amount' => $remaining,
@@ -156,6 +202,10 @@ class PaymentService
                 'notes' => "Pembayaran {$latestPayment->payment_number} sebesar Rp" . number_format((float) $latestPayment->amount, 0, ',', '.') . ' telah diverifikasi.',
                 'changed_by' => $latestPayment->verified_by ?? auth()->id(),
             ]);
+        }
+
+        if ($previousStatus !== 'selesai' && $newOrderStatus === 'selesai' && $order->user) {
+            $order->user->notify(new CateringDatabaseNotification('Pesanan selesai', "Pesanan {$order->order_number} telah diterima dan seluruh pembayaran telah lunas.", 'pesanan_selesai', '/my-orders'));
         }
 
         return $order->fresh();

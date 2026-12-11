@@ -19,10 +19,18 @@ class User extends Authenticatable
         'email',
         'phone',
         'avatar_path',
+        'employee_type',
         'role',
         'job_title',
         'is_active',
         'password',
+    ];
+
+    public const EMPLOYEE_TYPES = [
+        'admin_pesanan' => 'Admin Pesanan dan Pembayaran',
+        'pengadaan' => 'Pengadaan dan Persiapan',
+        'pengiriman' => 'Pengiriman',
+        'packing_qc' => 'Packing dan Quality Control',
     ];
 
     protected $hidden = [
@@ -54,6 +62,11 @@ class User extends Authenticatable
     public function isPelanggan(): bool
     {
         return $this->role === 'pelanggan' || $this->hasRole('pelanggan');
+    }
+
+    public function isEmployeeType(string $type): bool
+    {
+        return $this->isKaryawan() && $this->employee_type === $type;
     }
 
     public function assignedTasks(): HasMany

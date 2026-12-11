@@ -169,6 +169,23 @@
 
                                     </span>
                                 <?php endif; ?>
+                                <?php if(($ing['shortage_quantity'] ?? 0) > 0 && !empty($ing['checklist_id'])): ?>
+                                    <div class="mt-2 text-xs text-slate-600">
+                                        <?php if(($ing['approval_status'] ?? 'pending') === 'approved'): ?>
+                                            Disetujui · <?php echo e($ing['assigned_buyer_name'] ?? 'Pembeli ditugaskan'); ?>
+
+                                        <?php else: ?>
+                                            <form method="POST" action="<?php echo e(route('kitchen.checklists.approve', $ing['checklist_id'])); ?>" class="mt-2 flex flex-col gap-2">
+                                                <?php echo csrf_field(); ?>
+                                                <select name="assigned_buyer_id" class="input-catering w-full text-xs" required>
+                                                    <option value="">Pilih Karyawan Pengadaan</option>
+                                                    <?php $__currentLoopData = $procurementStaff; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $staff): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?><option value="<?php echo e($staff->id); ?>"><?php echo e($staff->name); ?></option><?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                                </select>
+                                                <button class="btn-forest px-2 py-1.5 text-xs" <?php if($procurementStaff->isEmpty()): echo 'disabled'; endif; ?>>Setujui & Tugaskan</button>
+                                            </form>
+                                        <?php endif; ?>
+                                    </div>
+                                <?php endif; ?>
                             </td>
                         </tr>
                     <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); if ($__empty_1): ?>

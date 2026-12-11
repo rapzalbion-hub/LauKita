@@ -31,13 +31,32 @@
     $activeDateQuery = request()->query('date') ? ['date' => request()->query('date')] : [];
     $todayDateQuery = ['date' => \Carbon\Carbon::now('Asia/Jakarta')->toDateString()];
 
-    $employeeNav = [
+    $employeeNav = match($user?->employee_type) {
+        'admin_pesanan' => [
+        ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
+            ['label' => 'Pesanan & Pembayaran', 'route' => 'employee.admin.orders.index', 'active' => 'employee.admin.*', 'icon' => 'orders'],
+        ],
+        'pengadaan' => [
+            ['label' => 'Tugas Pengadaan', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
+            ['label' => 'Belanja & Nota', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'cart', 'query' => array_merge($activeDateQuery, ['type' => 'belanja_bahan']), 'matchType' => 'belanja_bahan'],
+        ],
+        'pengiriman' => [
+        ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'matchRangeOrOther' => true],
+            ['label' => 'Tugas Pengiriman', 'route' => 'employee.deliveries.index', 'active' => 'employee.deliveries.*', 'icon' => 'truck'],
+        ],
+        'packing_qc' => [
+        ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'matchRangeOrOther' => true],
+            ['label' => 'Packing & QC', 'route' => 'employee.quality-control.index', 'active' => 'employee.quality-control.*', 'icon' => 'check-circle'],
+            ['label' => 'Tugas Packing', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'box', 'query' => array_merge($activeDateQuery, ['type' => 'packing_pesanan']), 'matchType' => 'packing_pesanan'],
+        ],
+        default => [
         ['label' => 'Dashboard Tugas', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => ['date' => '7days', 'type' => 'semua'], 'matchRangeOrOther' => true],
         ['label' => 'Tugas Hari Ini', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'orders', 'query' => array_merge($todayDateQuery, ['type' => 'semua']), 'matchTodayOnly' => true],
         ['label' => 'Belanja & Nota', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'cart', 'query' => array_merge($activeDateQuery, ['type' => 'belanja_bahan']), 'matchType' => 'belanja_bahan'],
         ['label' => 'Packing Pesanan', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'box', 'query' => array_merge($activeDateQuery, ['type' => 'packing_pesanan']), 'matchType' => 'packing_pesanan'],
         ['label' => 'Pengiriman', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'truck', 'query' => array_merge($activeDateQuery, ['type' => 'pengiriman']), 'matchType' => 'pengiriman'],
-    ];
+        ],
+    };
 
     $navItems = match($effectiveRole) {
         'juru_masak' => $kitchenNav,
@@ -50,6 +69,15 @@
         'karyawan' => 'Portal Karyawan',
         default => $appName,
     };
+    $staffRoleLabel = $effectiveRole === 'juru_masak'
+        ? 'Juru Masak'
+        : match($user?->employee_type) {
+            'admin_pesanan' => 'Admin Pesanan dan Pembayaran',
+            'pengadaan' => 'Pengadaan dan Persiapan',
+            'pengiriman' => 'Pengiriman',
+            'packing_qc' => 'Packing dan Quality Control',
+            default => 'Karyawan',
+        };
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -208,7 +236,16 @@
                     </div>
                 </div>
 
-                <div class="flex w-full min-w-0 items-center gap-2 lg:w-auto">
+                <div class="flex w-full min-w-0 items-center justify-between gap-2 lg:w-auto lg:justify-end">
+                    @if(in_array($effectiveRole, ['karyawan', 'juru_masak'], true) && $user)
+                        <div class="flex min-w-0 items-center gap-2 rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 sm:px-3">
+                            <span aria-hidden="true" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft-orange text-xs font-extrabold text-dark-brown">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
+                            <div class="min-w-0 leading-tight">
+                                <p class="max-w-[10rem] truncate text-sm font-bold text-dark-brown sm:max-w-[15rem]">{{ $user->name }}</p>
+                                <p class="max-w-[10rem] truncate text-[11px] font-medium text-slate-600 sm:max-w-[15rem]">{{ $staffRoleLabel }}</p>
+                            </div>
+                        </div>
+                    @endif
                     @isset($headerActions)
                         {{ $headerActions }}
                     @else

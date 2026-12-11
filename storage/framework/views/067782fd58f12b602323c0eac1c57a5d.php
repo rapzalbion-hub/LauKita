@@ -67,7 +67,7 @@
                         DP 50% telah diterima &amp; diverifikasi. Silakan lunasi sisa Rp<?php echo e(number_format((float) $order->remaining_amount, 0, ',', '.')); ?>
 
                     <?php elseif($order->payment_status === 'dp_menunggu_verifikasi'): ?>
-                        Bukti pembayaran sedang menunggu verifikasi Owner
+                        Bukti pembayaran sedang menunggu verifikasi Admin Pesanan
                     <?php else: ?>
                         Menunggu Pembayaran DP (<?php echo e((int) $order->dp_percentage); ?>%)
                     <?php endif; ?>
@@ -109,6 +109,13 @@
             </div>
 
             <!-- Form Upload Bukti Pembayaran -->
+            <?php if(!$order->confirmed_at): ?>
+                <div class="mt-6 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">Pembayaran dibuka setelah Admin Pesanan memeriksa dan mengonfirmasi pesanan Anda.</div>
+            <?php elseif($order->payments->contains(fn($payment) => $payment->verification_status === 'pending')): ?>
+                <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Bukti pembayaran sedang diperiksa. Tunggu hasil verifikasi sebelum mengirim bukti baru.</div>
+            <?php elseif((float) $order->remaining_amount <= 0): ?>
+                <div class="mt-6 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-950">Tidak ada tagihan tersisa untuk pesanan ini.</div>
+            <?php else: ?>
             <form method="POST" action="<?php echo e(route('payment.submit', $order->order_number)); ?>" enctype="multipart/form-data" class="mt-6 space-y-5">
                 <?php echo csrf_field(); ?>
                 <input type="hidden" name="transaction_type" value="<?php echo e($order->paid_amount >= $order->dp_amount ? 'pelunasan' : 'dp'); ?>">
@@ -167,7 +174,7 @@
                                id="amount"
                                name="amount"
                                value="<?php echo e(old('amount', $order->paid_amount >= $order->dp_amount ? (int) $order->remaining_amount : (int) $order->dp_amount)); ?>"
-                               required
+                               readonly
                                class="input-catering font-bold tabular-nums">
                     </div>
 
@@ -195,6 +202,7 @@
                     </a>
                 </div>
             </form>
+            <?php endif; ?>
         </div>
     </div>
  <?php echo $__env->renderComponent(); ?>

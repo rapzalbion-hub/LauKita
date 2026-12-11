@@ -293,6 +293,7 @@ class StorefrontController extends Controller
         $order = Order::with(['items.product', 'payments', 'statusHistories'])
             ->where('order_number', $orderNumber)
             ->firstOrFail();
+        abort_if(auth()->check() && $order->user_id && $order->user_id !== auth()->id(), 403);
 
         return view('customer.payment', [
             'order' => $order,
@@ -303,6 +304,7 @@ class StorefrontController extends Controller
     public function submitPayment(UploadPaymentProofRequest $request, string $orderNumber)
     {
         $order = Order::where('order_number', $orderNumber)->firstOrFail();
+        abort_if(auth()->check() && $order->user_id && $order->user_id !== auth()->id(), 403);
 
         $proofPath = null;
         if ($request->hasFile('proof_file')) {

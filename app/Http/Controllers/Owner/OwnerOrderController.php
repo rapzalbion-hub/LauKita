@@ -89,15 +89,8 @@ class OwnerOrderController extends Controller
 
     public function confirm(Request $request, Order $order)
     {
-        // Verifikasi juga payment pending jika ada
-        $pendingPayment = $order->payments()->where('verification_status', 'pending')->first();
-        if ($pendingPayment) {
-            $this->paymentService->verifyPayment($pendingPayment, true, $request->input('notes', 'Diverifikasi bersamaan dengan konfirmasi pesanan.'));
-        }
-
-        $this->orderService->updateOrderStatus(
+        $this->orderService->confirmOrder(
             $order,
-            'dikonfirmasi',
             $request->input('notes', 'Pesanan telah dikonfirmasi oleh Owner dan masuk jadwal produksi.')
         );
 

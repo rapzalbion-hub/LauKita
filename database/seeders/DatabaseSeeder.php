@@ -99,10 +99,10 @@ class DatabaseSeeder extends Seeder
 
         // 4 Karyawan
         $employeesData = [
-            ['name' => 'Rizky Pratama', 'email' => 'karyawan1@ayamqu.id', 'phone' => '081234567803', 'job_title' => 'Belanja & Logistik Bahan'],
-            ['name' => 'Dewi Lestari', 'email' => 'karyawan2@ayamqu.id', 'phone' => '081234567804', 'job_title' => 'Persiapan Bahan & Dapur'],
-            ['name' => 'Bagus Saputra', 'email' => 'karyawan3@ayamqu.id', 'phone' => '081234567805', 'job_title' => 'Koordinator Packing'],
-            ['name' => 'Agus Purnomo', 'email' => 'karyawan4@ayamqu.id', 'phone' => '081234567806', 'job_title' => 'Kurir & Dokumentasi Pengiriman'],
+            ['name' => 'Rizky Pratama', 'email' => 'karyawan1@ayamqu.id', 'phone' => '081234567803', 'employee_type' => 'admin_pesanan'],
+            ['name' => 'Dewi Lestari', 'email' => 'karyawan2@ayamqu.id', 'phone' => '081234567804', 'employee_type' => 'pengadaan'],
+            ['name' => 'Bagus Saputra', 'email' => 'karyawan3@ayamqu.id', 'phone' => '081234567805', 'employee_type' => 'pengiriman'],
+            ['name' => 'Agus Purnomo', 'email' => 'karyawan4@ayamqu.id', 'phone' => '081234567806', 'employee_type' => 'packing_qc'],
         ];
 
         $employees = [];
@@ -113,7 +113,8 @@ class DatabaseSeeder extends Seeder
                     'name' => $emp['name'],
                     'phone' => $emp['phone'],
                     'role' => 'karyawan',
-                    'job_title' => $emp['job_title'],
+                    'employee_type' => $emp['employee_type'],
+                    'job_title' => User::EMPLOYEE_TYPES[$emp['employee_type']],
                     'is_active' => true,
                     'password' => Hash::make('password123'),
                 ]
@@ -595,7 +596,7 @@ class DatabaseSeeder extends Seeder
         $inventoryService->recordPurchase([
             'purchase_date' => $today->copy()->subDays(2)->toDateString(),
             'supplier_id' => $supPangan->id,
-            'purchased_by' => $employees[0]->id,
+            'purchased_by' => $employees[1]->id,
             'payment_method' => 'transfer_bank',
             'notes' => 'Belanja stok beras dan sayur awal pekan',
             'items' => [
@@ -711,7 +712,7 @@ class DatabaseSeeder extends Seeder
             [
                 'title' => 'Belanja bahan kekurangan telur & ayam segar di Pasar Kota',
                 'task_type' => 'belanja_bahan',
-                'assigned_to' => $employees[0]->id,
+                'assigned_to' => $employees[1]->id,
                 'priority' => 'tinggi',
                 'status' => 'selesai',
                 'completed_at' => now()->subHours(2),
@@ -719,7 +720,7 @@ class DatabaseSeeder extends Seeder
             [
                 'title' => 'Input nota pembelian bahan pagi ke sistem',
                 'task_type' => 'pencatatan_pembelian',
-                'assigned_to' => $employees[0]->id,
+                'assigned_to' => $employees[1]->id,
                 'priority' => 'normal',
                 'status' => 'selesai',
                 'completed_at' => now()->subHour(),
@@ -735,7 +736,7 @@ class DatabaseSeeder extends Seeder
             [
                 'title' => 'Packing 130 Paket A & 30 Paket B beserta kelengkapan sendok tisu',
                 'task_type' => 'packing_pesanan',
-                'assigned_to' => $employees[2]->id,
+                'assigned_to' => $employees[3]->id,
                 'priority' => 'tinggi',
                 'status' => 'pending',
                 'completed_at' => null,
@@ -744,7 +745,7 @@ class DatabaseSeeder extends Seeder
             [
                 'title' => 'Pengiriman & dokumentasi pesanan Andi Wijaya (Jl. Melati No. 123)',
                 'task_type' => 'pengiriman',
-                'assigned_to' => $employees[3]->id,
+                'assigned_to' => $employees[2]->id,
                 'priority' => 'tinggi',
                 'status' => 'pending',
                 'completed_at' => null,

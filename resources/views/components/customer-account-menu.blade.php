@@ -19,6 +19,9 @@
          style="display: none;"
          class="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
         <p class="truncate px-3 py-2 text-sm font-bold text-slate-900">{{ $accountUser->name }}</p>
+        <a href="{{ route('user.notifications') }}" class="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-forest-50">
+            <x-icon name="bell" class="h-4 w-4 text-forest-800" /><span>Notifikasi</span>
+        </a>
         <a href="{{ route('customer.profile.edit') }}" class="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-slate-800 hover:bg-forest-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
             <x-icon name="users" class="h-4 w-4 text-forest-800" />
             <span>Profil</span>

@@ -391,6 +391,18 @@ class OrderService
                     "/owner/orders/{$order->id}"
                 ));
             }
+            $orderAdmins = User::where('role', 'karyawan')->where('employee_type', 'admin_pesanan')->where('is_active', true)->get();
+            if ($orderAdmins->isNotEmpty()) {
+                Notification::send($orderAdmins, new CateringDatabaseNotification(
+                    'Pesanan Baru Perlu Diperiksa',
+                    "Pesanan {$order->order_number} dari {$order->customer_name} menunggu pemeriksaan Admin Pesanan.",
+                    'pesanan_masuk',
+                    '/employee/admin/orders'
+                ));
+            }
+            if ($order->user) {
+                $order->user->notify(new CateringDatabaseNotification('Pesanan berhasil dibuat', "Pesanan {$order->order_number} diterima dan menunggu pemeriksaan admin.", 'pesanan_dibuat', '/my-orders'));
+            }
 
             return $order->fresh(['items', 'statusHistories', 'payments']);
         });
@@ -398,7 +410,20 @@ class OrderService
 
     public function updateOrderStatus(Order $order, string $newStatus, ?string $notes = null, ?int $actorId = null): Order
     {
-        return DB::transaction(function () use ($order, $newStatus, $notes, $actorId) {
+        if (in_array($newStatus, ['dalam_produksi', 'packing', 'siap_dikirim', 'dalam_pengiriman', 'terkirim', 'selesai'], true)
+            && (! $order->confirmed_at || (float) $order->paid_amount < (float) $order->dp_amount)) {
+            throw ValidationException::withMessages(['status' => 'Produksi dan pengiriman hanya dapat dimulai setelah pesanan dikonfirmasi dan DP terverifikasi.']);
+        }
+        if ($newStatus === 'siap_dikirim') {
+            $qc = \App\Models\OrderQualityCheck::where('order_id', $order->id)->first();
+            if (! $qc || $qc->result !== 'passed' || ! $qc->checked_at || ! collect(\App\Models\OrderQualityCheck::CHECKS)->every(fn ($field) => (bool) $qc->{$field})) {
+                throw ValidationException::withMessages(['qc' => 'Checklist QC harus lengkap sebelum pesanan siap dikirim.']);
+            }
+        }
+        if ($newStatus === 'selesai' && ($order->status !== 'terkirim' || (float) $order->remaining_amount > 0)) {
+            throw ValidationException::withMessages(['status' => 'Pesanan hanya dapat selesai setelah terkirim dan seluruh pembayaran terverifikasi.']);
+        }
+        $updated = DB::transaction(function () use ($order, $newStatus, $notes, $actorId) {
             $oldStatus = $order->status;
             $labels = Order::statusLabels();
 
@@ -432,6 +457,79 @@ class OrderService
                 ['status' => $newStatus]
             );
 
+            return $order->fresh(['items', 'statusHistories', 'payments']);
+        });
+        $notice = [
+            'dalam_produksi' => ['Produksi dimulai', 'Pesanan Anda mulai diproduksi.'],
+            'siap_dikirim' => ['Pesanan siap dikirim', 'Pesanan Anda selesai dikemas dan siap dikirim.'],
+            'dalam_pengiriman' => ['Pesanan dikirim', 'Pesanan Anda sedang dalam perjalanan.'],
+            'pengiriman_bermasalah' => ['Kendala pengiriman', $notes ?: 'Admin kami sedang menindaklanjuti kendala pengiriman.'],
+            'selesai' => ['Pesanan selesai', 'Pesanan telah diterima dan pembayaran telah lunas.'],
+            'ditolak' => ['Pesanan ditolak', $notes ?: 'Pesanan Anda ditolak. Silakan hubungi admin untuk informasi lebih lanjut.'],
+        ][$newStatus] ?? null;
+        if ($notice && $updated->user) {
+            $updated->user->notify(new CateringDatabaseNotification($notice[0], $notice[1], 'status_pesanan', '/my-orders'));
+        }
+        return $updated;
+    }
+
+    public function returnOrderForQualityRework(Order $order, string $notes, ?int $actorId = null): Order
+    {
+        return DB::transaction(function () use ($order, $notes, $actorId) {
+            $order = Order::lockForUpdate()->findOrFail($order->id);
+            if (! in_array($order->status, ['packing', 'dalam_produksi'], true)) {
+                throw ValidationException::withMessages(['order' => 'Pesanan ini tidak berada pada tahap yang dapat dikembalikan untuk perbaikan.']);
+            }
+            $oldStatus = $order->status;
+            $order->update(['status' => 'dalam_produksi']);
+            OrderStatusHistory::create([
+                'order_id' => $order->id,
+                'status' => 'dalam_produksi',
+                'label' => 'QC perlu perbaikan · dikembalikan ke dapur',
+                'notes' => $notes,
+                'changed_by' => $actorId ?? auth()->id(),
+            ]);
+            AuditLog::record(
+                'order.qc_rework_requested',
+                "Pesanan {$order->order_number} dikembalikan untuk perbaikan QC",
+                $order,
+                ['status' => $oldStatus],
+                ['status' => 'dalam_produksi', 'qc_notes' => $notes]
+            );
+
+            $chefs = User::where('role', 'juru_masak')->where('is_active', true)->get();
+            if ($chefs->isNotEmpty()) {
+                Notification::send($chefs, new CateringDatabaseNotification(
+                    'Pesanan perlu perbaikan QC',
+                    "{$order->order_number}: {$notes}",
+                    'qc_perlu_perbaikan',
+                    '/kitchen/dashboard?date=' . $order->delivery_date->toDateString()
+                ));
+            }
+            return $order->fresh(['items', 'qualityCheck', 'statusHistories']);
+        });
+    }
+
+    public function confirmOrder(Order $order, ?string $notes = null, ?int $actorId = null): Order
+    {
+        return DB::transaction(function () use ($order, $notes, $actorId) {
+            $order = Order::lockForUpdate()->findOrFail($order->id);
+            if (! in_array($order->status, ['menunggu_dp', 'dp_diverifikasi', 'dikonfirmasi'], true)) {
+                throw ValidationException::withMessages(['order' => 'Pesanan ini tidak dapat dikonfirmasi pada status saat ini.']);
+            }
+            if ($order->confirmed_at) {
+                return $order->fresh(['items', 'statusHistories', 'payments']);
+            }
+            $verified = (float) $order->payments()->where('verification_status', 'verified')->sum('amount');
+            $status = $verified >= (float) $order->dp_amount ? 'dp_diverifikasi' : 'dikonfirmasi';
+            $order->update(['confirmed_at' => now(), 'status' => $status]);
+            OrderStatusHistory::create(['order_id' => $order->id, 'status' => $status,
+                'label' => $status === 'dp_diverifikasi' ? 'Pesanan dikonfirmasi dan DP terverifikasi' : 'Pesanan dikonfirmasi',
+                'notes' => $notes, 'changed_by' => $actorId ?? auth()->id()]);
+            AuditLog::record('order.confirmed', "Pesanan {$order->order_number} dikonfirmasi", $order);
+            if ($order->user) {
+                $order->user->notify(new CateringDatabaseNotification('Pesanan dikonfirmasi', "Pesanan {$order->order_number} telah dikonfirmasi.", 'pesanan_dikonfirmasi', "/my-orders"));
+            }
             return $order->fresh(['items', 'statusHistories', 'payments']);
         });
     }

@@ -24,13 +24,12 @@ class IngredientCalculationService
         if ($onlyConfirmed) {
             $ordersQuery->whereIn('status', [
                 'dp_diverifikasi',
-                'dikonfirmasi',
                 'dalam_produksi',
                 'packing',
                 'siap_dikirim',
                 'dalam_pengiriman',
                 'selesai',
-            ]);
+            ])->whereNotNull('confirmed_at');
         } else {
             $ordersQuery->whereNotIn('status', ['dibatalkan', 'ditolak']);
         }
@@ -151,6 +150,7 @@ class IngredientCalculationService
                 'status' => $shortage > 0 ? 'perlu_dibeli' : 'tersedia',
                 'status_label' => $shortage > 0 ? 'Perlu dibeli' : 'Tersedia',
                 'shopping_status' => $checklist->shopping_status,
+                'approval_status' => $checklist->approval_status,
                 'is_checked' => (bool) $checklist->is_checked,
                 'assigned_buyer_id' => $checklist->assigned_buyer_id,
                 'assigned_buyer_name' => $checklist->assignedBuyer?->name,

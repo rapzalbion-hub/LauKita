@@ -16,6 +16,10 @@ class DailyIngredientChecklist extends Model
         'is_checked',
         'shopping_status',
         'assigned_buyer_id',
+        'approval_status',
+        'approved_by',
+        'approved_at',
+        'approval_notes',
     ];
 
     protected $casts = [
@@ -24,6 +28,7 @@ class DailyIngredientChecklist extends Model
         'available_stock' => 'decimal:3',
         'shortage_quantity' => 'decimal:3',
         'is_checked' => 'boolean',
+        'approved_at' => 'datetime',
     ];
 
     public function ingredient(): BelongsTo

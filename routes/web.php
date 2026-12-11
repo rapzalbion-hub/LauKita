@@ -3,6 +3,9 @@
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Customer\CustomerProfileController;
 use App\Http\Controllers\Employee\EmployeeController;
+use App\Http\Controllers\Employee\EmployeeOrderController;
+use App\Http\Controllers\Employee\DeliveryController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Kitchen\KitchenController;
 use App\Http\Controllers\Owner\OwnerCatalogController;
 use App\Http\Controllers\Owner\OwnerDashboardController;
@@ -41,6 +44,10 @@ Route::middleware('guest')->group(function () {
 
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
 Route::get('/dashboard', [AuthController::class, 'redirectDashboard'])->middleware('auth')->name('dashboard');
+Route::middleware('auth')->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('user.notifications');
+    Route::post('/notifications/{notification}/read', [NotificationController::class, 'markAsRead'])->name('user.notifications.read');
+});
 
 // Authenticated Customer Order History
 Route::middleware('auth')->group(function () {
@@ -102,6 +109,7 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->grou
     // Employees, Customers & Settings
     Route::get('/employees', [OwnerOperationsController::class, 'employees'])->name('employees.index');
     Route::post('/employees', [OwnerOperationsController::class, 'storeEmployee'])->name('employees.store');
+    Route::put('/employees/{user}/specialization', [OwnerOperationsController::class, 'updateEmployeeSpecialization'])->name('employees.specialization.update');
     Route::post('/employees/{user}/toggle', [OwnerOperationsController::class, 'toggleEmployeeStatus'])->name('employees.toggle');
     Route::post('/employees/{user}/reset-password', [OwnerOperationsController::class, 'resetEmployeePassword'])->name('employees.reset-password');
     Route::post('/tasks', [OwnerOperationsController::class, 'storeTask'])->name('tasks.store');
@@ -117,6 +125,7 @@ Route::middleware(['auth', 'role:juru_masak|owner'])->prefix('kitchen')->name('k
     Route::get('/ingredients', [KitchenController::class, 'ingredients'])->name('ingredients');
     Route::post('/tasks/{task}/toggle', [KitchenController::class, 'toggleStage'])->name('tasks.toggle');
     Route::post('/checklists/{checklist}/toggle', [KitchenController::class, 'toggleIngredient'])->name('checklists.toggle');
+    Route::post('/checklists/{checklist}/approve', [KitchenController::class, 'approveIngredientRequest'])->name('checklists.approve');
     Route::post('/notes', [KitchenController::class, 'updateKitchenNotes'])->name('notes.update');
     Route::post('/orders/{order}/status', [KitchenController::class, 'updateOrderStatus'])->name('orders.status');
 });
@@ -125,5 +134,26 @@ Route::middleware(['auth', 'role:juru_masak|owner'])->prefix('kitchen')->name('k
 Route::middleware(['auth', 'role:karyawan|owner'])->prefix('employee')->name('employee.')->group(function () {
     Route::get('/dashboard', [EmployeeController::class, 'dashboard'])->name('dashboard');
     Route::post('/tasks/{task}/status', [EmployeeController::class, 'updateTaskStatus'])->name('tasks.status');
+});
+
+Route::middleware(['auth', 'employee_type:packing_qc'])->prefix('employee')->name('employee.')->group(function () {
+    Route::get('/quality-control', [EmployeeController::class, 'qualityControl'])->name('quality-control.index');
+    Route::post('/orders/{order}/quality-control', [EmployeeController::class, 'storeQualityControl'])->name('quality-control.store');
+});
+
+Route::middleware(['auth', 'employee_type:pengadaan'])->prefix('employee')->name('employee.')->group(function () {
     Route::post('/purchases', [EmployeeController::class, 'storePurchase'])->name('purchases.store');
+});
+
+Route::middleware(['auth', 'employee_type:pengiriman'])->prefix('employee')->name('employee.')->group(function () {
+    Route::get('/deliveries', [DeliveryController::class, 'index'])->name('deliveries.index');
+});
+
+Route::middleware(['auth', 'employee_type:admin_pesanan'])->prefix('employee/admin')->name('employee.admin.')->group(function () {
+    Route::get('/orders', [EmployeeOrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/{order}', [EmployeeOrderController::class, 'show'])->name('orders.show');
+    Route::post('/orders/{order}/confirm', [EmployeeOrderController::class, 'confirm'])->name('orders.confirm');
+    Route::post('/orders/{order}/reject', [EmployeeOrderController::class, 'reject'])->name('orders.reject');
+    Route::get('/orders/{order}/invoice', [EmployeeOrderController::class, 'invoice'])->name('orders.invoice');
+    Route::post('/payments/{payment}/verify', [EmployeeOrderController::class, 'verifyPayment'])->name('payments.verify');
 });

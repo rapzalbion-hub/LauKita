@@ -17,6 +17,7 @@ use App\Services\PaymentService;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
@@ -251,12 +252,15 @@ class AyamQuCateringTest extends TestCase
         $this->assertEquals(450000.00, (float) $order->dp_amount);
         $this->assertEquals('belum_bayar', $order->payment_status);
 
+        $order = $this->orderService->confirmOrder($order, 'Pelanggan dan detail pesanan sudah diperiksa.', $owner->id);
+
         // Pelanggan upload bukti DP
         $dpPayment = $this->paymentService->submitPayment($order, [
             'transaction_type' => 'dp',
             'amount' => 450000,
             'payment_method' => 'transfer_bank',
             'auto_verify' => false,
+            'proof_path' => 'payments/dp-test.png',
         ]);
         $this->assertEquals('dp_menunggu_verifikasi', $order->fresh()->payment_status);
 
@@ -320,7 +324,11 @@ class AyamQuCateringTest extends TestCase
             ], $prodDate),
             $now
         );
-        $this->orderService->updateOrderStatus($order, 'dikonfirmasi');
+        $this->paymentService->submitPayment($order, [
+            'transaction_type' => 'dp', 'amount' => $order->dp_amount, 'payment_method' => 'transfer_bank',
+            'auto_verify' => true, 'verified_by' => User::where('role', 'owner')->value('id'),
+        ]);
+        $this->orderService->confirmOrder($order->fresh(), 'DP sudah terverifikasi.');
 
         $recap = $this->ingredientService->calculateForDate($prodDate, true);
         $this->assertEquals(100, $recap['total_boxes']);
@@ -485,11 +493,14 @@ class AyamQuCateringTest extends TestCase
             ->assertSee('Pembayaran Pesanan')
             ->assertSee($order->order_number);
 
+        $this->actingAs($owner)->post(route('owner.orders.confirm', $order->id))->assertRedirect();
+
         $this->post(route('payment.submit', $order->order_number), [
             'payment_method' => 'transfer_bank',
             'amount' => $order->dp_amount,
             'transaction_date' => now()->toDateString(),
             'notes' => 'Transfer BCA DP 50%',
+            'proof_file' => UploadedFile::fake()->image('bukti-dp.png'),
         ])->assertRedirect();
 
         $this->get(route('tracking.index', [
@@ -519,7 +530,7 @@ class AyamQuCateringTest extends TestCase
         // 5. Kitchen & Employee Actions
         $this->actingAs($chef)->get(route('kitchen.dashboard', ['date' => $deliveryDate]))->assertOk()->assertSee('Dashboard Dapur');
         $this->actingAs($chef)->get(route('kitchen.ingredients', ['date' => $deliveryDate]))->assertOk()->assertSee('Rekap Kebutuhan Bahan');
-        $this->actingAs($employee)->get(route('employee.dashboard'))->assertOk()->assertSee('Tugas Hari Ini');
+        $this->actingAs($employee)->get(route('employee.admin.orders.index'))->assertOk()->assertSee('Pesanan & Pembayaran');
     }
 
     public function test_checkout_form_submission_with_zero_quantity_unselected_products_succeeds(): void
@@ -678,6 +689,13 @@ class AyamQuCateringTest extends TestCase
             ),
             $today
         );
+        foreach ([$orderInRange, $orderDay7, $orderOutOfRange] as $order) {
+            $this->paymentService->submitPayment($order, [
+                'transaction_type' => 'dp', 'amount' => $order->dp_amount, 'payment_method' => 'transfer_bank',
+                'auto_verify' => true, 'verified_by' => $owner->id,
+            ]);
+            $this->orderService->confirmOrder($order->fresh(), 'DP terverifikasi.', $owner->id);
+        }
 
         // Create tasks for employee: within 7 days vs outside 7 days
         \App\Models\EmployeeTask::create([
@@ -762,7 +780,7 @@ class AyamQuCateringTest extends TestCase
     {
         $owner = User::where('role', 'owner')->firstOrFail();
         $chef = User::where('role', 'juru_masak')->firstOrFail();
-        $employee = User::where('role', 'karyawan')->firstOrFail();
+        $employee = User::where('employee_type', 'packing_qc')->firstOrFail();
         $paketA = Product::where('code', 'PKT-A')->firstOrFail();
 
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
@@ -776,7 +794,7 @@ class AyamQuCateringTest extends TestCase
         // 1. Employee task toggle via JSON
         $empTask = \App\Models\EmployeeTask::create([
             'title' => 'Cek Tugas Realtime',
-            'task_type' => 'packing_pesanan',
+            'task_type' => 'umum',
             'assigned_to' => $employee->id,
             'assigned_by' => $owner->id,
             'task_date' => $targetDate,

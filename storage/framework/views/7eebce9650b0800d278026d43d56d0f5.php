@@ -39,7 +39,7 @@
                                             <?php echo e($member->role); ?>
 
                                         </span>
-                                        <span class="block text-xs text-slate-600 mt-0.5"><?php echo e($member->job_title); ?></span>
+                                        <span class="block text-xs text-slate-600 mt-0.5"><?php echo e(\App\Models\User::EMPLOYEE_TYPES[$member->employee_type] ?? $member->job_title); ?></span>
                                     </td>
                                     <td class="px-4 py-3 text-center font-bold tabular-nums"><?php echo e($member->assigned_tasks_count); ?></td>
                                     <td class="px-4 py-3 text-center">
@@ -65,6 +65,20 @@
 <?php endif; ?>
                                     </td>
                                     <td class="px-4 py-3 text-right">
+                                        <?php if($member->isKaryawan()): ?>
+                                            <form method="POST" action="<?php echo e(route('owner.employees.specialization.update', $member)); ?>" class="mb-2 flex items-center justify-end gap-1.5">
+                                                <?php echo csrf_field(); ?>
+                                                <?php echo method_field('PUT'); ?>
+                                                <label for="employee-type-<?php echo e($member->id); ?>" class="sr-only">Spesialisasi <?php echo e($member->name); ?></label>
+                                                <select id="employee-type-<?php echo e($member->id); ?>" name="employee_type" class="max-w-44 rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-forest-700">
+                                                    <option value="">Pilih spesialisasi</option>
+                                                    <?php $__currentLoopData = \App\Models\User::EMPLOYEE_TYPES; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $type => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                                        <option value="<?php echo e($type); ?>" <?php if($member->employee_type === $type): echo 'selected'; endif; ?>><?php echo e($label); ?></option>
+                                                    <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                                </select>
+                                                <button type="submit" class="btn-neutral px-2.5 py-1.5 text-xs">Simpan</button>
+                                            </form>
+                                        <?php endif; ?>
                                         <?php if($member->id !== auth()->id()): ?>
                                             <form method="POST" action="<?php echo e(route('owner.employees.toggle', $member->id)); ?>" class="inline">
                                                 <?php echo csrf_field(); ?>
@@ -191,7 +205,7 @@
 
             <div class="card-surface p-6">
                 <h2 class="text-base font-extrabold text-slate-900">Tambah Akun Karyawan / Juru Masak</h2>
-                <form method="POST" action="<?php echo e(route('owner.employees.store')); ?>" class="mt-4 space-y-3">
+        <form method="POST" action="<?php echo e(route('owner.employees.store')); ?>" class="mt-4 space-y-3">
                     <?php echo csrf_field(); ?>
                     <div>
                         <label for="emp-name" class="block text-xs font-bold text-slate-700 mb-1">Nama Lengkap</label>
@@ -211,8 +225,13 @@
                             </select>
                         </div>
                         <div>
-                            <label for="emp-job" class="block text-xs font-bold text-slate-700 mb-1">Penugasan</label>
-                            <input type="text" id="emp-job" name="job_title" placeholder="Packing & Pengiriman" class="input-catering">
+                            <label for="emp-type" class="block text-xs font-bold text-slate-700 mb-1">Spesialisasi Karyawan</label>
+                            <select id="emp-type" name="employee_type" class="input-catering">
+                                <option value="">Pilih jika role Karyawan</option>
+                                <?php $__currentLoopData = \App\Models\User::EMPLOYEE_TYPES; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $type => $label): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                    <option value="<?php echo e($type); ?>"><?php echo e($label); ?></option>
+                                <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                            </select>
                         </div>
                     </div>
                     <div>

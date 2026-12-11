@@ -129,7 +129,7 @@
                              x-data="{
                                  openDetail: false,
                                  status: @js($task->status),
-                                 completed: {{ $task->status === 'selesai' ? 'true' : 'false' }},
+                                 completed: {{ in_array($task->status, ['selesai', 'terkirim', 'siap_dikirim'], true) ? 'true' : 'false' }},
                                  busy: false,
                                  taskDate: @js($task->task_date?->toDateString()),
                                  async toggle() {
@@ -160,6 +160,7 @@
                              :class="completed ? 'border-emerald-300 bg-emerald-50/50' : 'border-slate-200 bg-white'">
                             <div class="flex items-start justify-between gap-3">
                                 <div class="flex items-start gap-3">
+                                    @if(!($task->task_type === 'pengiriman' || ($task->task_type === 'packing_pesanan' && auth()->user()->employee_type === 'packing_qc')))
                                     <form method="POST" action="{{ route('employee.tasks.status', $task->id) }}" @submit.prevent="toggle()">
                                         @csrf
                                         <input type="hidden" name="status" :value="completed ? 'pending' : 'selesai'">
@@ -174,6 +175,9 @@
                                             </span>
                                         </button>
                                     </form>
+                                    @else
+                                        <span class="mt-0.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-amber-100 text-amber-800" aria-label="Status mengikuti checklist operasional">•</span>
+                                    @endif
                                     <div>
                                         <h3 class="text-sm font-extrabold transition-colors"
                                             :class="completed ? 'line-through text-slate-600' : 'text-slate-900'">
@@ -217,11 +221,17 @@
                                         <select id="t-status-{{ $task->id }}" name="status" x-model="status" class="input-catering py-1.5 text-xs">
                                             <option value="pending">Belum Selesai</option>
                                             <option value="dalam_proses">Sedang Dikerjakan</option>
-                                            <option value="selesai">Selesai</option>
+                                            @if($task->task_type === 'pengiriman')
+                                                <option value="dalam_perjalanan">Dalam Perjalanan</option>
+                                                <option value="terkirim">Terkirim (wajib bukti)</option>
+                                                <option value="bermasalah">Pengiriman Bermasalah</option>
+                                            @else
+                                                <option value="selesai">Selesai</option>
+                                            @endif
                                         </select>
                                     </div>
                                     <div>
-                                        <label for="t-file-{{ $task->id }}" class="block text-xs font-bold text-slate-700 mb-1">Upload Bukti Foto (Opsional)</label>
+                                        <label for="t-file-{{ $task->id }}" class="block text-xs font-bold text-slate-700 mb-1">Upload Bukti Foto {{ $task->task_type === 'pengiriman' ? '(wajib saat Terkirim)' : '(opsional)' }}</label>
                                         <input type="file" id="t-file-{{ $task->id }}" name="proof_file" accept=".jpg,.jpeg,.png,.pdf" class="text-xs text-slate-700">
                                     </div>
                                 </div>
@@ -258,6 +268,7 @@
             </div>
         </div>
 
+        @if(auth()->user()->isOwner() || auth()->user()->isEmployeeType('pengadaan'))
         <!-- Form Pencatatan Nota Pembelian Bahan oleh Karyawan -->
         <div class="lg:col-span-5">
             <div class="card-surface p-6">
@@ -312,14 +323,15 @@
                     </div>
 
                     <div>
-                        <label for="emp-pur-photo" class="block text-xs font-bold text-slate-700 mb-1">Upload Foto Nota (Opsional)</label>
-                        <input type="file" id="emp-pur-photo" name="receipt_photo" accept=".jpg,.jpeg,.png,.pdf" class="text-xs text-slate-700">
+                        <label for="emp-pur-photo" class="block text-xs font-bold text-slate-700 mb-1">Upload Foto Nota (Wajib)</label>
+                        <input type="file" id="emp-pur-photo" name="receipt_photo" accept=".jpg,.jpeg,.png,.pdf" required class="text-xs text-slate-700">
                     </div>
 
                     <button type="submit" class="btn-forest w-full">Simpan Nota Pembelian</button>
                 </form>
             </div>
         </div>
+        @endif
     </div>
     </div>
 </x-dashboard-layout>

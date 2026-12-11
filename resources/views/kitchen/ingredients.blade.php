@@ -100,6 +100,22 @@
                                         {{ $ing['shortage_quantity'] <= 0 ? 'Stok Tersedia' : 'Perlu Dibeli' }}
                                     </span>
                                 @endif
+                                @if(($ing['shortage_quantity'] ?? 0) > 0 && !empty($ing['checklist_id']))
+                                    <div class="mt-2 text-xs text-slate-600">
+                                        @if(($ing['approval_status'] ?? 'pending') === 'approved')
+                                            Disetujui · {{ $ing['assigned_buyer_name'] ?? 'Pembeli ditugaskan' }}
+                                        @else
+                                            <form method="POST" action="{{ route('kitchen.checklists.approve', $ing['checklist_id']) }}" class="mt-2 flex flex-col gap-2">
+                                                @csrf
+                                                <select name="assigned_buyer_id" class="input-catering w-full text-xs" required>
+                                                    <option value="">Pilih Karyawan Pengadaan</option>
+                                                    @foreach($procurementStaff as $staff)<option value="{{ $staff->id }}">{{ $staff->name }}</option>@endforeach
+                                                </select>
+                                                <button class="btn-forest px-2 py-1.5 text-xs" @disabled($procurementStaff->isEmpty())>Setujui & Tugaskan</button>
+                                            </form>
+                                        @endif
+                                    </div>
+                                @endif
                             </td>
                         </tr>
                     @empty

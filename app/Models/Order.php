@@ -73,6 +73,9 @@ class Order extends Model
             'packing' => 'Packing',
             'siap_dikirim' => 'Siap dikirim',
             'dalam_pengiriman' => 'Dalam pengiriman',
+            'terkirim' => 'Terkirim, menunggu pelunasan',
+            'pengiriman_bermasalah' => 'Pengiriman bermasalah',
+            'qc_perlu_perbaikan' => 'Dikembalikan untuk perbaikan QC',
             'selesai' => 'Selesai',
             'dibatalkan' => 'Dibatalkan',
             'ditolak' => 'Ditolak',
@@ -84,6 +87,7 @@ class Order extends Model
         return [
             'belum_bayar' => 'Belum bayar',
             'dp_menunggu_verifikasi' => 'DP menunggu verifikasi',
+            'menunggu_pelunasan' => 'Menunggu pelunasan',
             'dp_terverifikasi' => 'DP terverifikasi',
             'sebagian_dibayar' => 'Sebagian dibayar',
             'lunas' => 'Lunas',
@@ -135,6 +139,11 @@ class Order extends Model
     public function refund(): HasOne
     {
         return $this->hasOne(Refund::class);
+    }
+
+    public function qualityCheck(): HasOne
+    {
+        return $this->hasOne(OrderQualityCheck::class);
     }
 
     public function refunds(): HasMany

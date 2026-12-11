@@ -465,24 +465,56 @@ class OwnerOperationsController extends Controller
             'email' => ['required', 'email', 'max:150', 'unique:users,email'],
             'phone' => ['nullable', 'string', 'max:30'],
             'role' => ['required', 'in:owner,juru_masak,karyawan'],
+            'employee_type' => ['required_if:role,karyawan', 'nullable', 'in:admin_pesanan,pengadaan,pengiriman,packing_qc'],
             'job_title' => ['nullable', 'string', 'max:100'],
             'password' => ['required', 'string', 'min:6'],
         ]);
+
+        $employeeType = $validated['role'] === 'karyawan' ? $validated['employee_type'] : null;
 
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'role' => $validated['role'],
-            'job_title' => $validated['job_title'] ?? ucfirst($validated['role']),
+            'employee_type' => $employeeType,
+            'job_title' => $employeeType
+                ? User::EMPLOYEE_TYPES[$employeeType]
+                : ($validated['job_title'] ?? ucfirst($validated['role'])),
             'is_active' => true,
             'password' => Hash::make($validated['password']),
         ]);
         $user->assignRole($validated['role']);
 
-        AuditLog::record('employee.created', "Membuat akun {$user->name} ({$user->role})", $user);
+        AuditLog::record('employee.created', "Membuat akun {$user->name} ({$user->job_title})", $user);
 
         return back()->with('success', "Akun {$user->name} berhasil dibuat.");
+    }
+
+    public function updateEmployeeSpecialization(Request $request, User $user)
+    {
+        abort_unless($user->isKaryawan(), 404);
+
+        $validated = $request->validate([
+            'employee_type' => ['required', 'in:admin_pesanan,pengadaan,pengiriman,packing_qc'],
+        ]);
+
+        $oldType = $user->employee_type;
+        $employeeType = $validated['employee_type'];
+        $user->update([
+            'employee_type' => $employeeType,
+            'job_title' => User::EMPLOYEE_TYPES[$employeeType],
+        ]);
+
+        AuditLog::record(
+            'employee.specialization_updated',
+            "Mengubah spesialisasi {$user->name} dari " . (User::EMPLOYEE_TYPES[$oldType] ?? 'Belum ditetapkan') . ' menjadi ' . User::EMPLOYEE_TYPES[$employeeType],
+            $user,
+            ['employee_type' => $oldType],
+            ['employee_type' => $employeeType]
+        );
+
+        return back()->with('success', "Tanggung jawab {$user->name} berhasil diperbarui.");
     }
 
     public function toggleEmployeeStatus(User $user)
