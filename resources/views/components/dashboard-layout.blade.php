@@ -4,12 +4,19 @@
     $user = auth()->user();
     $effectiveRole = $role ?? ($user?->role ?? 'owner');
 
+    $ownerPendingPaymentBadge = $effectiveRole === 'owner'
+        ? \App\Models\Payment::where('verification_status', 'pending')->count()
+        : 0;
+    $ownerPendingRecipeBadge = $effectiveRole === 'owner'
+        ? \App\Models\RecipeChangeProposal::where('status', 'pending')->count()
+        : 0;
+
     $ownerNav = [
         ['label' => 'Dashboard', 'route' => 'owner.dashboard', 'active' => 'owner.dashboard', 'icon' => 'dashboard'],
-        ['label' => 'Pesanan', 'route' => 'owner.orders.index', 'active' => 'owner.orders.*', 'icon' => 'orders'],
+        ['label' => 'Pesanan', 'route' => 'owner.orders.index', 'active' => 'owner.orders.*', 'icon' => 'orders', 'badge' => $ownerPendingPaymentBadge, 'badgeLabel' => 'bukti bayar pending'],
         ['label' => 'Kalender', 'route' => 'owner.calendar.index', 'active' => 'owner.calendar.*', 'icon' => 'calendar'],
         ['label' => 'Produk', 'route' => 'owner.products.index', 'active' => 'owner.products.*', 'icon' => 'utensils'],
-        ['label' => 'Resep & HPP', 'route' => 'owner.recipes.index', 'active' => 'owner.recipes.*', 'icon' => 'receipt'],
+        ['label' => 'Resep & HPP', 'route' => 'owner.recipes.index', 'active' => 'owner.recipes.*', 'icon' => 'receipt', 'badge' => $ownerPendingRecipeBadge, 'badgeLabel' => 'usulan resep pending'],
         ['label' => 'Produksi & Bahan', 'route' => 'owner.production.index', 'active' => 'owner.production.*', 'icon' => 'chef'],
         ['label' => 'Persediaan', 'route' => 'owner.inventory.index', 'active' => 'owner.inventory.*', 'icon' => 'box'],
         ['label' => 'Pembelian', 'route' => 'owner.purchases.index', 'active' => 'owner.purchases.*', 'icon' => 'cart'],
@@ -182,15 +189,26 @@
                         }
                     @endphp
                     <a href="{{ $url }}"
-                       title="{{ $item['label'] }}"
+                       title="{{ $item['label'] }}{{ ! empty($item['badge']) ? ' (' . $item['badge'] . ' ' . ($item['badgeLabel'] ?? 'pending') . ')' : '' }}"
                        @if(! empty($item['target']) && request()->routeIs($item['active']))
                            @click.prevent="sidebarOpen = false; scrollToDashboardSection('{{ $item['target'] }}')"
                        @endif
                        :class="sidebarCollapsed ? 'justify-center px-3' : 'gap-3 px-3.5'"
-                       class="flex items-center rounded-lg py-2.5 text-sm transition-colors min-h-[44px] {{ $isActive ? 'bg-terracotta-strong text-white font-bold shadow-sm' : 'text-white/85 font-medium hover:bg-white/10 hover:text-white' }}"
+                       class="relative flex items-center rounded-lg py-2.5 text-sm transition-colors min-h-[44px] {{ $isActive ? 'bg-terracotta-strong text-white font-bold shadow-sm' : 'text-white/85 font-medium hover:bg-white/10 hover:text-white' }}"
                        @if($isActive) aria-current="page" @endif>
                         <x-icon :name="$item['icon']" class="h-[18px] w-[18px] shrink-0" />
-                        <span x-show="!sidebarCollapsed" x-transition.opacity.duration.150ms>{{ $item['label'] }}</span>
+                        <span x-show="!sidebarCollapsed" x-transition.opacity.duration.150ms class="min-w-0 flex-1 truncate">{{ $item['label'] }}</span>
+                        @if(! empty($item['badge']) && $item['badge'] > 0)
+                            <span x-show="!sidebarCollapsed"
+                                  aria-label="{{ $item['badge'] }} {{ $item['badgeLabel'] ?? 'menunggu' }}"
+                                  class="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-extrabold leading-none tabular-nums {{ $isActive ? 'bg-white text-dark-brown' : 'bg-soft-orange text-dark-brown' }}">
+                                {{ $item['badge'] }}
+                            </span>
+                            <span x-show="sidebarCollapsed"
+                                  style="display: none;"
+                                  aria-hidden="true"
+                                  class="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-soft-orange"></span>
+                        @endif
                     </a>
                 @endforeach
             </nav>

@@ -69,15 +69,31 @@ class OwnerDashboardController extends Controller
         $periodInProductionCount = $periodOrders->whereIn('status', ['dalam_produksi', 'packing'])->count();
         $periodCompletedCount = $periodOrders->where('status', 'selesai')->count();
 
+        // Satu query rentang 14 hari (7 hari sebelumnya s/d 7 hari kedepan) untuk jadwal & grafik
+        $summaryStart = $isRangeMode ? $today->copy() : $periodStart->copy();
+        $windowStart = $summaryStart->copy()->subDays(7)->toDateString();
+        $windowEnd = $summaryStart->copy()->addDays(6)->toDateString();
+
+        $windowOrdersByDate = Order::whereDate('delivery_date', '>=', $windowStart)
+            ->whereDate('delivery_date', '<=', $windowEnd)
+            ->whereNotIn('status', ['dibatalkan', 'ditolak'])
+            ->get(['delivery_date', 'total_boxes', 'total_tumpeng', 'total_amount'])
+            ->groupBy(fn (Order $order) => $order->delivery_date->toDateString());
+
         // Ringkasan Harian 7 Hari Kedepan (untuk navigasi cepat per tanggal)
         $dailyScheduleSummary = [];
-        $summaryStart = $isRangeMode ? $today->copy() : $periodStart->copy();
+        $chartLabels = [];
+        $currentWeekData = [];
+        $previousWeekData = [];
+
         for ($i = 0; $i < 7; $i++) {
             $dayCarbon = $summaryStart->copy()->addDays($i);
             $dayStr = $dayCarbon->toDateString();
-            $dayOrders = Order::whereDate('delivery_date', $dayStr)
-                ->whereNotIn('status', ['dibatalkan', 'ditolak'])
-                ->get(['id', 'total_boxes', 'total_tumpeng', 'total_amount']);
+            $prevDayStr = $dayCarbon->copy()->subDays(7)->toDateString();
+
+            $dayOrders = $windowOrdersByDate->get($dayStr, collect());
+            $prevDayOrders = $windowOrdersByDate->get($prevDayStr, collect());
+            $dayTotalAmount = (float) $dayOrders->sum('total_amount');
 
             $dailyScheduleSummary[] = [
                 'date' => $dayStr,
@@ -85,8 +101,12 @@ class OwnerDashboardController extends Controller
                 'orders_count' => $dayOrders->count(),
                 'total_boxes' => (int) $dayOrders->sum('total_boxes'),
                 'total_tumpeng' => (int) $dayOrders->sum('total_tumpeng'),
-                'total_amount' => (float) $dayOrders->sum('total_amount'),
+                'total_amount' => $dayTotalAmount,
             ];
+
+            $chartLabels[] = $dayCarbon->translatedFormat('d M');
+            $currentWeekData[] = $dayTotalAmount;
+            $previousWeekData[] = (float) $prevDayOrders->sum('total_amount');
         }
 
         // Statistik Bulan Ini & Keseluruhan
@@ -95,33 +115,12 @@ class OwnerDashboardController extends Controller
             $monthEnd->toDateString()
         );
 
-        $activeOrders = Order::whereNotIn('status', ['dibatalkan', 'ditolak'])->get();
-        $unpaidOrdersCount = Order::whereIn('payment_status', ['belum_bayar', 'dp_menunggu_verifikasi'])->whereNotIn('status', ['dibatalkan', 'ditolak'])->count();
+        $unpaidOrdersCount = Order::whereIn('payment_status', ['belum_bayar', 'dp_menunggu_verifikasi'])
+            ->whereNotIn('status', ['dibatalkan', 'ditolak'])
+            ->count();
         $inProductionCount = $periodInProductionCount;
         $completedOrdersCount = $periodCompletedCount;
-        $totalUnpaidAmount = (float) $activeOrders->sum('remaining_amount');
-
-        // Grafik Penjualan 7 Hari Kedepan vs 7 Hari Sebelumnya
-        $chartLabels = [];
-        $currentWeekData = [];
-        $previousWeekData = [];
-        $chartStart = $isRangeMode ? $today->copy() : $periodStart->copy();
-
-        for ($i = 0; $i < 7; $i++) {
-            $dayCurCarbon = $chartStart->copy()->addDays($i);
-            $dayCur = $dayCurCarbon->toDateString();
-            $dayPrev = $dayCurCarbon->copy()->subDays(7)->toDateString();
-
-            $chartLabels[] = $dayCurCarbon->translatedFormat('d M');
-
-            $currentWeekData[] = (float) Order::whereDate('delivery_date', $dayCur)
-                ->whereNotIn('status', ['dibatalkan', 'ditolak'])
-                ->sum('total_amount');
-
-            $previousWeekData[] = (float) Order::whereDate('delivery_date', $dayPrev)
-                ->whereNotIn('status', ['dibatalkan', 'ditolak'])
-                ->sum('total_amount');
-        }
+        $totalUnpaidAmount = (float) Order::whereNotIn('status', ['dibatalkan', 'ditolak'])->sum('remaining_amount');
 
         // Grafik Produk Terlaris pada periode terpilih (fallback ke semua jika kosong)
         $topProducts = OrderItem::selectRaw('product_name, SUM(quantity) as total_qty')

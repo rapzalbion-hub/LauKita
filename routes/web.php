@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\CheckoutController;
+use App\Http\Controllers\Customer\CustomerAddressController;
 use App\Http\Controllers\Customer\CustomerProfileController;
 use App\Http\Controllers\Employee\DeliveryController;
 use App\Http\Controllers\Employee\EmployeeController;
@@ -43,6 +44,7 @@ Route::get('/payment/{orderNumber}', [StorefrontController::class, 'showPayment'
 Route::post('/payment/{orderNumber}', [StorefrontController::class, 'submitPayment'])->middleware('throttle:20,1')->name('payment.submit');
 
 Route::get('/tracking', [StorefrontController::class, 'tracking'])->name('tracking.index');
+Route::get('/orders/{orderNumber}/invoice', [StorefrontController::class, 'downloadInvoice'])->name('customer.orders.invoice');
 Route::post('/orders/{order}/cancel', [StorefrontController::class, 'cancelCustomerOrder'])->name('customer.orders.cancel');
 
 // Auth Routes
@@ -69,6 +71,12 @@ Route::middleware(['auth', 'role:pelanggan'])->prefix('customer')->name('custome
     Route::get('/profile', [CustomerProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/profile/photo', [CustomerProfileController::class, 'updatePhoto'])->name('profile.photo.update');
     Route::put('/profile/password', [CustomerProfileController::class, 'updatePassword'])->name('profile.password.update');
+
+    Route::get('/addresses', [CustomerAddressController::class, 'index'])->name('addresses.index');
+    Route::post('/addresses', [CustomerAddressController::class, 'store'])->name('addresses.store');
+    Route::put('/addresses/{address}', [CustomerAddressController::class, 'update'])->name('addresses.update');
+    Route::post('/addresses/{address}/default', [CustomerAddressController::class, 'setDefault'])->name('addresses.default');
+    Route::delete('/addresses/{address}', [CustomerAddressController::class, 'destroy'])->name('addresses.destroy');
 });
 
 // Owner Role Routes

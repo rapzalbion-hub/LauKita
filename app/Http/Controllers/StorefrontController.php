@@ -12,6 +12,7 @@ use App\Models\Setting;
 use App\Services\CancellationService;
 use App\Services\OrderService;
 use App\Services\PaymentService;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -395,24 +396,89 @@ class StorefrontController extends Controller
         ]);
     }
 
+    public function downloadInvoice(Request $request, string $orderNumber)
+    {
+        $order = Order::with(['items', 'payments', 'refund'])
+            ->where('order_number', $orderNumber)
+            ->firstOrFail();
+
+        $user = auth()->user();
+        $dbWa = preg_replace('/[^0-9]/', '', (string) $order->customer_whatsapp);
+        $queryWa = preg_replace('/[^0-9]/', '', (string) $request->query('whatsapp', ''));
+
+        $isOwnerByAccount = $user && (
+            ($order->user_id && $order->user_id === $user->id)
+            || ($user->phone && preg_replace('/[^0-9]/', '', (string) $user->phone) === $dbWa && $dbWa !== '')
+            || $user->isOwner()
+            || $user->isEmployeeType('admin_pesanan')
+        );
+        $isSessionOwner = ! $order->user_id && session('last_checkout_order_number') === $order->order_number;
+        $isMatchedByWhatsapp = strlen($queryWa) >= 8 && $dbWa !== '' && str_ends_with($dbWa, substr($queryWa, -8));
+
+        abort_unless($isOwnerByAccount || $isSessionOwner || $isMatchedByWhatsapp, 403);
+
+        $pdf = Pdf::loadView('pdf.invoice', ['order' => $order]);
+
+        return $pdf->download("Invoice-{$order->order_number}.pdf");
+    }
+
     public function cancelCustomerOrder(Request $request, Order $order)
     {
         $validated = $request->validate([
             'reason' => ['required', 'string', 'min:5', 'max:500'],
-            'customer_whatsapp' => ['nullable', 'string'],
+            'customer_whatsapp' => ['nullable', 'string', 'max:30'],
+            'refund_account' => [(float) $order->paid_amount > 0 ? 'required' : 'nullable', 'string', 'max:200'],
+        ], [
+            'reason.required' => 'Alasan pembatalan wajib diisi.',
+            'reason.min' => 'Alasan pembatalan minimal 5 karakter.',
+            'refund_account.required' => 'Masukkan bank/e-wallet dan nomor rekening tujuan pengembalian dana.',
         ]);
 
-        if (auth()->check() && $order->user_id && $order->user_id !== auth()->id() && ! auth()->user()->isOwner()) {
+        $user = auth()->user();
+        $dbWa = preg_replace('/[^0-9]/', '', (string) $order->customer_whatsapp);
+        $inputWa = preg_replace('/[^0-9]/', '', (string) ($validated['customer_whatsapp'] ?? ''));
+
+        $isOwnerAccount = $user && (
+            ($order->user_id && $order->user_id === $user->id)
+            || ($user->phone && preg_replace('/[^0-9]/', '', (string) $user->phone) === $dbWa && $dbWa !== '')
+            || $user->isOwner()
+        );
+        $isGuestSessionOwner = ! $user && ! $order->user_id && session('last_checkout_order_number') === $order->order_number;
+        $isMatchedByWhatsapp = ! $user && strlen($inputWa) >= 8 && $dbWa !== '' && str_ends_with($dbWa, substr($inputWa, -8));
+
+        if (! $isOwnerAccount && ! $isGuestSessionOwner && ! $isMatchedByWhatsapp) {
+            if (! $user) {
+                throw ValidationException::withMessages([
+                    'customer_whatsapp' => 'Nomor WhatsApp harus sesuai dengan data pesanan untuk membatalkan pesanan ini.',
+                ]);
+            }
             abort(403, 'Anda tidak berhak membatalkan pesanan ini.');
         }
 
-        $refund = $this->cancellationService->cancelOrder($order, $validated['reason']);
+        $selfCancellableStatuses = ['pesanan_dibuat', 'menunggu_dp', 'dp_diverifikasi', 'dikonfirmasi'];
+        if ((! $user || ! $user->isOwner()) && ! in_array($order->status, $selfCancellableStatuses, true)) {
+            throw ValidationException::withMessages([
+                'cancellation' => 'Pesanan yang sudah masuk tahap produksi atau pengiriman tidak dapat dibatalkan secara mandiri. Silakan hubungi Owner melalui WhatsApp.',
+            ]);
+        }
+
+        $refund = $this->cancellationService->cancelOrder(
+            $order,
+            $validated['reason'],
+            auth()->id(),
+            null,
+            $validated['refund_account'] ?? null
+        );
+
+        $refundSummary = $refund->refund_amount > 0
+            ? 'Estimasi pengembalian dana (Refund): Rp' . number_format((float) $refund->refund_amount, 0, ',', '.')
+            : ((float) $refund->dp_paid_amount > 0
+                ? 'Sesuai kebijakan H-1, DP tidak dapat dikembalikan.'
+                : 'Belum ada pembayaran masuk sehingga tidak ada pengembalian dana.');
 
         return back()->with(
             'success',
-            "Pesanan {$order->order_number} berhasil dibatalkan. " . ($refund->refund_amount > 0
-                ? 'Estimasi pengembalian dana (Refund): Rp' . number_format((float) $refund->refund_amount, 0, ',', '.')
-                : 'Sesuai kebijakan H-1, DP tidak dapat dikembalikan.')
+            "Pesanan {$order->order_number} berhasil dibatalkan. {$refundSummary}"
         );
     }
 

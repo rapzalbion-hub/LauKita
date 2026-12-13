@@ -12,6 +12,7 @@
         'refund' => 'Laporan Refund',
         'karyawan' => 'Laporan Karyawan',
     ];
+    $expenseCategoryLabels = \App\Models\Expense::categories();
 @endphp
 
 <x-dashboard-layout title="Pusat Laporan & Export Data" subtitle="11 Laporan operasional dan keuangan lengkap dengan filter periode serta export PDF, Excel, dan CSV.">
@@ -140,7 +141,11 @@
                     <tbody class="divide-y divide-slate-200">
                         @forelse($orders as $o)
                             <tr>
-                                <td class="px-3 py-2.5 font-extrabold text-slate-900">{{ $o->order_number }}</td>
+                                <td class="px-3 py-2.5 font-extrabold text-slate-900">
+                                    <a href="{{ route('owner.orders.show', $o->id) }}" class="text-warm-brown underline underline-offset-2 hover:text-terracotta">
+                                        {{ $o->order_number }}
+                                    </a>
+                                </td>
                                 <td class="px-3 py-2.5">{{ $o->customer_name }}</td>
                                 <td class="px-3 py-2.5">{{ $o->delivery_date->format('d/m/Y') }}</td>
                                 <td class="px-3 py-2.5 text-right font-bold tabular-nums">{{ $o->total_boxes }} box</td>
@@ -222,7 +227,7 @@
                             <tr>
                                 <td class="px-3 py-2.5 font-bold">{{ $e->expense_number }}</td>
                                 <td class="px-3 py-2.5">{{ $e->expense_date->format('d/m/Y') }}</td>
-                                <td class="px-3 py-2.5">{{ $e->category }}</td>
+                                <td class="px-3 py-2.5">{{ $expenseCategoryLabels[$e->category] ?? ucfirst(str_replace('_', ' ', (string) $e->category)) }}</td>
                                 <td class="px-3 py-2.5 font-semibold">{{ $e->title }}</td>
                                 <td class="px-3 py-2.5 text-right font-extrabold tabular-nums">Rp{{ number_format((float) $e->amount, 0, ',', '.') }}</td>
                             </tr>
@@ -248,7 +253,15 @@
                         @forelse($payments as $pay)
                             <tr>
                                 <td class="px-3 py-2.5 font-bold">{{ $pay->payment_number }}</td>
-                                <td class="px-3 py-2.5">{{ $pay->order?->order_number }}</td>
+                                <td class="px-3 py-2.5">
+                                    @if($pay->order)
+                                        <a href="{{ route('owner.orders.show', $pay->order->id) }}" class="font-semibold text-warm-brown underline underline-offset-2 hover:text-terracotta">
+                                            {{ $pay->order->order_number }}
+                                        </a>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
                                 <td class="px-3 py-2.5 uppercase text-xs font-bold">{{ $pay->transaction_type }} / {{ $pay->payment_method }}</td>
                                 <td class="px-3 py-2.5 text-right font-extrabold tabular-nums">Rp{{ number_format((float) $pay->amount, 0, ',', '.') }}</td>
                                 <td class="px-3 py-2.5 text-center"><x-status-badge :status="$pay->verification_status" /></td>
@@ -276,7 +289,15 @@
                         @forelse($refunds as $ref)
                             <tr>
                                 <td class="px-3 py-2.5 font-bold">{{ $ref->refund_number }}</td>
-                                <td class="px-3 py-2.5">{{ $ref->order?->order_number }}</td>
+                                <td class="px-3 py-2.5">
+                                    @if($ref->order)
+                                        <a href="{{ route('owner.orders.show', $ref->order->id) }}" class="font-semibold text-warm-brown underline underline-offset-2 hover:text-terracotta">
+                                            {{ $ref->order->order_number }}
+                                        </a>
+                                    @else
+                                        -
+                                    @endif
+                                </td>
                                 <td class="px-3 py-2.5 text-center">H-{{ $ref->days_before_delivery }}</td>
                                 <td class="px-3 py-2.5 text-right tabular-nums">Rp{{ number_format((float) $ref->dp_paid_amount, 0, ',', '.') }}</td>
                                 <td class="px-3 py-2.5 text-right font-extrabold tabular-nums">Rp{{ number_format((float) $ref->refund_amount, 0, ',', '.') }}</td>

@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreProductRequest extends FormRequest
 {
@@ -13,11 +14,17 @@ class StoreProductRequest extends FormRequest
 
     public function rules(): array
     {
-        $productId = $this->route('product')?->id ?? $this->route('product');
+        $product = $this->route('product');
+        $productId = is_object($product) ? $product->id : $product;
 
         return [
             'product_category_id' => ['required', 'exists:product_categories,id'],
-            'code' => ['required', 'string', 'max:40', 'unique:products,code,' . $productId],
+            'code' => [
+                'required',
+                'string',
+                'max:40',
+                Rule::unique('products', 'code')->ignore($productId),
+            ],
             'name' => ['required', 'string', 'max:150'],
             'price' => ['required', 'numeric', 'min:1000'],
             'description' => ['nullable', 'string', 'max:1000'],

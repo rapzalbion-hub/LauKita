@@ -11,7 +11,7 @@
             class="inline-flex min-h-11 max-w-44 items-center gap-2 rounded-lg border px-2 py-2 text-sm font-semibold text-warm-brown shadow-sm transition-colors hover:border-terracotta hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta sm:px-2.5">
         <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cream-100 text-xs font-extrabold text-dark-brown" aria-hidden="true">
             @if($accountUser->avatar_path)
-                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($accountUser->avatar_path) }}" alt="" class="h-full w-full object-cover">
+                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($accountUser->avatar_path) }}" alt="" width="32" height="32" class="h-full w-full object-cover">
             @else
                 {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($accountUser->name, 0, 1)) }}
             @endif
@@ -27,8 +27,12 @@
          class="absolute right-0 top-full z-50 mt-2 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-forest-300 bg-white p-2 shadow-xl ring-1 ring-dark-brown/5">
         <p class="mb-1 truncate rounded-lg bg-cream-100 px-3 py-2 text-sm font-bold text-dark-brown">{{ $accountUser->name }}</p>
         <a href="{{ route('customer.profile.edit') }}" class="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-warm-brown transition-colors hover:bg-cream-100">Profil Saya</a>
-        <span class="flex min-h-11 items-center justify-between rounded-lg px-3 py-2 text-sm text-slate-500" aria-disabled="true"><span class="inline-flex items-center gap-2"><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>Alamat Saya</span><span class="text-xs">Belum tersedia</span></span>
-        <button type="button" disabled title="Pengelolaan alamat belum tersedia" class="mb-1 ml-3 inline-flex min-h-9 items-center rounded-md border border-forest-300 px-3 text-xs font-semibold text-slate-500 disabled:cursor-not-allowed">Tambah Alamat <span class="ml-1 font-normal">Belum tersedia</span></button>
+        <a href="{{ route('customer.addresses.index') }}" class="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-warm-brown transition-colors hover:bg-cream-100">
+            <x-icon name="map-pin" class="h-4 w-4" /><span>Alamat Saya</span>
+        </a>
+        <a href="{{ route('customer.addresses.index') }}#tambah-alamat" class="mb-1 ml-3 inline-flex min-h-9 items-center gap-1.5 rounded-md border border-forest-300 bg-cream-50 px-3 text-xs font-semibold text-warm-brown transition-colors hover:border-terracotta hover:bg-cream-100">
+            <x-icon name="plus" class="h-3.5 w-3.5" /><span>Tambah Alamat</span>
+        </a>
         <a href="{{ route('customer.orders.index') }}" class="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-warm-brown transition-colors hover:bg-cream-100">Pesanan Saya</a>
         <a href="{{ route('customer.profile.edit') }}#password-heading" class="flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold text-warm-brown transition-colors hover:bg-cream-100">Pengaturan Akun</a>
         <a href="{{ route('user.notifications') }}" class="flex min-h-11 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold text-warm-brown transition-colors hover:bg-cream-100">

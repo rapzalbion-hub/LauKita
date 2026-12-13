@@ -58,12 +58,18 @@ class OwnerCatalogController extends Controller
             'min_order' => $data['min_order'],
             'unit' => $data['unit'],
             'capacity_people' => $data['capacity_people'] ?? null,
-            'counts_toward_box_capacity' => (bool) ($data['counts_toward_box_capacity'] ?? true),
-            'uses_rice' => (bool) ($data['uses_rice'] ?? true),
+            'counts_toward_box_capacity' => $request->has('counts_toward_box_capacity')
+                ? $request->boolean('counts_toward_box_capacity')
+                : true,
+            'uses_rice' => $request->has('uses_rice')
+                ? $request->boolean('uses_rice')
+                : true,
             'additional_cost' => $data['additional_cost'] ?? 0,
             'custom_lead_time_days' => $data['custom_lead_time_days'] ?? null,
-            'is_active' => (bool) ($data['is_active'] ?? true),
-            'is_featured' => (bool) ($data['is_featured'] ?? false),
+            'is_active' => $request->has('is_active')
+                ? $request->boolean('is_active')
+                : true,
+            'is_featured' => $request->boolean('is_featured'),
         ]);
 
         $this->hppService->recalculateProductHpp($product);
@@ -93,13 +99,23 @@ class OwnerCatalogController extends Controller
             'photo_path' => $photoPath,
             'min_order' => $data['min_order'],
             'unit' => $data['unit'],
-            'capacity_people' => $data['capacity_people'] ?? null,
-            'counts_toward_box_capacity' => $request->boolean('counts_toward_box_capacity', $product->counts_toward_box_capacity),
-            'uses_rice' => $request->boolean('uses_rice', $product->uses_rice),
+            'capacity_people' => array_key_exists('capacity_people', $data)
+                ? $data['capacity_people']
+                : $product->capacity_people,
+            'counts_toward_box_capacity' => $request->has('counts_toward_box_capacity')
+                ? $request->boolean('counts_toward_box_capacity')
+                : $product->counts_toward_box_capacity,
+            'uses_rice' => $request->has('uses_rice')
+                ? $request->boolean('uses_rice')
+                : $product->uses_rice,
             'additional_cost' => $data['additional_cost'] ?? $product->additional_cost,
             'custom_lead_time_days' => $data['custom_lead_time_days'] ?? $product->custom_lead_time_days,
-            'is_active' => $request->boolean('is_active', true),
-            'is_featured' => $request->boolean('is_featured', $product->is_featured),
+            'is_active' => $request->has('is_active')
+                ? $request->boolean('is_active')
+                : $product->is_active,
+            'is_featured' => $request->has('is_featured')
+                ? $request->boolean('is_featured')
+                : $product->is_featured,
         ]);
 
         $this->hppService->recalculateProductHpp($product);

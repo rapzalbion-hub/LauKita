@@ -16,6 +16,7 @@
             locationNotes: @js($defaults['location_notes']),
             savedAddresses: {{ Js::from($savedAddresses) }},
             selectedSavedIndex: null,
+            saveToAddressBook: {{ old('save_to_address_book') ? 'true' : 'false' }},
 
             applySavedAddress(index) {
                 const addr = this.savedAddresses[index];
@@ -62,8 +63,19 @@
                     <!-- Alamat Tersimpan (hanya muncul bila ada data nyata di database) -->
                     @if(! empty($savedAddresses))
                         <section aria-labelledby="saved-addresses-heading" class="rounded-2xl border border-[#EADCCB] bg-white p-4 shadow-sm sm:p-6">
-                            <h2 id="saved-addresses-heading" class="text-base font-bold text-[#402719]">Pilih Alamat Tersimpan</h2>
-                            <p class="mt-1 text-xs text-[#594533]">Klik salah satu alamat dari riwayat akun Anda untuk mengisi formulir otomatis.</p>
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <h2 id="saved-addresses-heading" class="text-base font-bold text-[#402719]">Pilih Alamat Tersimpan</h2>
+                                    <p class="mt-0.5 text-xs text-[#594533]">Klik salah satu alamat untuk mengisi formulir, atau ubah langsung di bawah.</p>
+                                </div>
+                                @auth
+                                    @if(auth()->user()->isPelanggan())
+                                        <a href="{{ route('customer.addresses.index') }}" class="inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-bold text-[#8A5032] underline-offset-2 hover:underline">
+                                            Kelola Buku Alamat
+                                        </a>
+                                    @endif
+                                @endauth
+                            </div>
 
                             <div class="mt-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                                 @foreach($savedAddresses as $idx => $addr)
@@ -74,7 +86,12 @@
                                             :class="selectedSavedIndex === {{ $idx }}
                                                 ? 'border-[#D35400] bg-[#FFF7EC] ring-1 ring-[#D35400]'
                                                 : 'border-[#EADCCB] bg-[#FFFBF6] hover:border-[#8A5032]'">
-                                        <span class="text-xs font-bold text-[#8A5032]">{{ $addr['label'] }}</span>
+                                        <span class="flex w-full items-center justify-between gap-2">
+                                            <span class="text-xs font-bold text-[#8A5032]">{{ $addr['label'] }}</span>
+                                            @if(! empty($addr['is_default']))
+                                                <span class="rounded-full bg-[#E8F5E9] px-2 py-0.5 text-[10px] font-bold text-[#1B5E20]">Utama</span>
+                                            @endif
+                                        </span>
                                         <span class="mt-1 text-sm font-bold text-[#402719]">{{ $addr['customer_name'] }}</span>
                                         <span class="text-xs text-[#594533] tabular-nums">{{ $addr['customer_whatsapp'] }}</span>
                                         <span class="mt-1 text-xs text-[#594533]">Kec. {{ $addr['delivery_district'] }}, Bojonegoro</span>
@@ -178,6 +195,30 @@
                                     <p class="mt-1 text-xs font-semibold text-[#991B1B]" role="alert">{{ $message }}</p>
                                 @enderror
                             </div>
+
+                            @auth
+                                @if(auth()->user()->isPelanggan())
+                                    <div class="sm:col-span-2 rounded-xl border border-[#EADCCB] bg-[#FFFBF6] p-3.5">
+                                        <label class="inline-flex min-h-11 items-center gap-2.5 text-sm font-semibold text-[#402719]">
+                                            <input type="checkbox"
+                                                   name="save_to_address_book"
+                                                   value="1"
+                                                   x-model="saveToAddressBook"
+                                                   class="h-4 w-4 rounded border-[#D9BFA7] text-[#8A5032] focus:ring-[#D35400]">
+                                            <span>Simpan alamat ini ke Buku Alamat saya</span>
+                                        </label>
+                                        <div x-show="saveToAddressBook" style="display: none;" class="mt-2.5">
+                                            <label for="address_label" class="field-label text-xs font-semibold text-[#402719]">Label Alamat (mis. Rumah, Kantor, Gedung Acara)</label>
+                                            <input type="text"
+                                                   id="address_label"
+                                                   name="address_label"
+                                                   value="{{ old('address_label', 'Alamat Pengiriman') }}"
+                                                   placeholder="Contoh: Kantor Cabang Bojonegoro"
+                                                   class="input-catering">
+                                        </div>
+                                    </div>
+                                @endif
+                            @endauth
                         </div>
 
                         <!-- Info Ongkos Kirim Bojonegoro -->

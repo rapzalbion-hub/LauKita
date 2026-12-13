@@ -1,6 +1,48 @@
 <x-dashboard-layout title="Manajemen Pengeluaran Operasional" subtitle="Catat biaya gas, listrik, transportasi, gaji, packaging, dan operasional dapur.">
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div class="lg:col-span-8">
+        <div class="lg:col-span-8 space-y-4">
+            <!-- Filter & Ringkasan Pengeluaran -->
+            <div class="card-surface p-4 space-y-3">
+                <form method="GET" action="{{ route('owner.expenses.index') }}" class="grid grid-cols-1 gap-2.5 sm:grid-cols-12">
+                    <div class="sm:col-span-3">
+                        <label for="exp-filter-q" class="block text-xs font-bold text-slate-700 mb-1">Cari</label>
+                        <input type="search" id="exp-filter-q" name="q" value="{{ $search ?? '' }}" placeholder="Judul / nomor..." class="input-catering py-1.5 text-xs">
+                    </div>
+                    <div class="sm:col-span-3">
+                        <label for="exp-filter-cat" class="block text-xs font-bold text-slate-700 mb-1">Kategori</label>
+                        <select id="exp-filter-cat" name="category" class="input-catering py-1.5 text-xs">
+                            <option value="">Semua Kategori</option>
+                            @foreach($categories as $code => $label)
+                                <option value="{{ $code }}" @selected(($activeCategory ?? '') === $code)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="exp-filter-start" class="block text-xs font-bold text-slate-700 mb-1">Dari</label>
+                        <input type="date" id="exp-filter-start" name="start_date" value="{{ $startDate ?? '' }}" class="input-catering py-1.5 text-xs">
+                    </div>
+                    <div class="sm:col-span-2">
+                        <label for="exp-filter-end" class="block text-xs font-bold text-slate-700 mb-1">Sampai</label>
+                        <input type="date" id="exp-filter-end" name="end_date" value="{{ $endDate ?? '' }}" class="input-catering py-1.5 text-xs">
+                    </div>
+                    <div class="sm:col-span-2 flex items-end gap-1.5">
+                        <button type="submit" class="btn-forest flex-1 justify-center py-2 px-3 text-xs">Filter</button>
+                        @if(filled($search ?? '') || filled($activeCategory ?? '') || filled($startDate ?? '') || filled($endDate ?? ''))
+                            <a href="{{ route('owner.expenses.index') }}" class="btn-neutral justify-center py-2 px-2.5 text-xs">Reset</a>
+                        @endif
+                    </div>
+                </form>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-cream-50 px-4 py-2.5 text-sm">
+                    <span class="text-xs font-semibold text-slate-700">
+                        Total Pengeluaran (<strong class="tabular-nums">{{ $filteredCount ?? $expenses->total() }}</strong> transaksi)
+                    </span>
+                    <span class="text-base font-extrabold text-forest-800 tabular-nums">
+                        Rp{{ number_format((float) ($filteredTotal ?? 0), 0, ',', '.') }}
+                    </span>
+                </div>
+            </div>
+
             <div class="card-surface overflow-hidden">
                 <div class="border-b border-slate-200 px-5 py-4 flex items-center justify-between">
                     <h2 class="text-base font-extrabold text-slate-900">Daftar Pengeluaran</h2>

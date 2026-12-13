@@ -302,14 +302,15 @@ class CheckoutController extends Controller
 
         $savedAddresses = $this->loadSavedAddresses();
         $user = auth()->user();
+        $defaultBookAddress = $user ? $user->addresses()->first() : null;
 
         $defaults = [
-            'customer_name' => old('customer_name', $wizard['customer_name'] ?? $user?->name ?? ''),
-            'customer_whatsapp' => old('customer_whatsapp', $wizard['customer_whatsapp'] ?? $user?->phone ?? ''),
+            'customer_name' => old('customer_name', $wizard['customer_name'] ?? $defaultBookAddress?->recipient_name ?? $user?->name ?? ''),
+            'customer_whatsapp' => old('customer_whatsapp', $wizard['customer_whatsapp'] ?? $defaultBookAddress?->phone ?? $user?->phone ?? ''),
             'customer_email' => old('customer_email', $wizard['customer_email'] ?? $user?->email ?? ''),
-            'delivery_district' => old('delivery_district', $wizard['delivery_district'] ?? 'Bojonegoro'),
-            'delivery_address' => old('delivery_address', $wizard['delivery_address'] ?? ''),
-            'location_notes' => old('location_notes', $wizard['location_notes'] ?? ''),
+            'delivery_district' => old('delivery_district', $wizard['delivery_district'] ?? ($defaultBookAddress ? $this->extractDistrict($defaultBookAddress->area_name, $defaultBookAddress->address) : 'Bojonegoro')),
+            'delivery_address' => old('delivery_address', $wizard['delivery_address'] ?? $defaultBookAddress?->address ?? ''),
+            'location_notes' => old('location_notes', $wizard['location_notes'] ?? $defaultBookAddress?->notes ?? ''),
         ];
 
         return view('customer.checkout.address', [
@@ -346,6 +347,8 @@ class CheckoutController extends Controller
             'delivery_district' => ['required', 'string', Rule::in(OrderService::BOJONEGORO_DISTRICTS)],
             'delivery_address' => ['required', 'string', 'min:10', 'max:1000'],
             'location_notes' => ['nullable', 'string', 'max:500'],
+            'save_to_address_book' => ['nullable', 'boolean'],
+            'address_label' => ['nullable', 'string', 'max:60'],
         ], [
             'customer_name.required' => 'Nama penerima wajib diisi.',
             'customer_name.min' => 'Nama penerima minimal 2 karakter.',
@@ -366,6 +369,23 @@ class CheckoutController extends Controller
         $wizard['location_notes'] = filled($validated['location_notes'] ?? null) ? trim($validated['location_notes']) : null;
 
         session([self::WIZARD_SESSION_KEY => $wizard]);
+
+        if (auth()->check() && auth()->user()->isPelanggan() && $request->boolean('save_to_address_book')) {
+            $user = auth()->user();
+            $label = trim((string) ($validated['address_label'] ?? ''));
+            $label = $label !== '' ? $label : 'Alamat Pengiriman';
+            $hasExisting = $user->addresses()->exists();
+
+            $user->addresses()->create([
+                'label' => $label,
+                'recipient_name' => $wizard['customer_name'],
+                'phone' => $wizard['customer_whatsapp'],
+                'area_name' => $wizard['delivery_district'],
+                'address' => $wizard['delivery_address'],
+                'notes' => $wizard['location_notes'],
+                'is_default' => ! $hasExisting,
+            ]);
+        }
 
         return redirect()->route('checkout.payment');
     }
@@ -527,7 +547,7 @@ class CheckoutController extends Controller
             ->where('order_number', $orderNumber)
             ->firstOrFail();
 
-        $isSessionOwner = session('last_checkout_order_number') === $order->order_number;
+        $isSessionOwner = ! $order->user_id && session('last_checkout_order_number') === $order->order_number;
         $isAuthenticatedOwner = auth()->check() && (
             ($order->user_id && $order->user_id === auth()->id())
             || auth()->user()->isOwner()
@@ -675,6 +695,19 @@ class CheckoutController extends Controller
         $user = auth()->user();
         $candidates = [];
 
+        foreach ($user->addresses()->limit(6)->get() as $saved) {
+            $candidates[] = [
+                'label' => $saved->label,
+                'is_default' => (bool) $saved->is_default,
+                'customer_name' => $saved->recipient_name,
+                'customer_whatsapp' => $saved->phone,
+                'customer_email' => $user->email ?? '',
+                'delivery_district' => $this->extractDistrict($saved->area_name, $saved->address),
+                'delivery_address' => $saved->address,
+                'location_notes' => $saved->notes ?? '',
+            ];
+        }
+
         $customers = Customer::where(function ($q) use ($user) {
             $q->where('user_id', $user->id);
             if ($user->phone) {
@@ -688,6 +721,7 @@ class CheckoutController extends Controller
             }
             $candidates[] = [
                 'label' => 'Alamat Tersimpan',
+                'is_default' => false,
                 'customer_name' => $customer->name,
                 'customer_whatsapp' => $customer->whatsapp,
                 'customer_email' => $customer->email ?? $user->email ?? '',
@@ -708,6 +742,7 @@ class CheckoutController extends Controller
             }
             $candidates[] = [
                 'label' => 'Alamat Pesanan Sebelumnya',
+                'is_default' => false,
                 'customer_name' => $order->customer_name,
                 'customer_whatsapp' => $order->customer_whatsapp,
                 'customer_email' => $order->customer_email ?? $user->email ?? '',
@@ -726,7 +761,7 @@ class CheckoutController extends Controller
             }
             $seen[$fingerprint] = true;
             $unique[] = $item;
-            if (count($unique) >= 4) {
+            if (count($unique) >= 6) {
                 break;
             }
         }

@@ -64,12 +64,24 @@
             </div>
         </div>
 
-        <!-- Quick Pill Filter Tabs (Semua | Menunggu | Dikonfirmasi | Produksi | Selesai) -->
+        <!-- Quick Pill Filter Tabs (Semua | Bukti Bayar Pending | Menunggu | Dikonfirmasi | Produksi | Selesai) -->
         <div class="mt-4 flex flex-wrap items-center gap-2">
-            @foreach(['semua' => 'Semua', 'menunggu' => 'Menunggu', 'dikonfirmasi' => 'Dikonfirmasi', 'produksi' => 'Produksi', 'selesai' => 'Selesai'] as $tabKey => $tabLabel)
+            @foreach([
+                'semua' => 'Semua',
+                'pending_payment' => 'Bukti Bayar Pending',
+                'menunggu' => 'Menunggu',
+                'dikonfirmasi' => 'Dikonfirmasi',
+                'produksi' => 'Produksi',
+                'selesai' => 'Selesai',
+            ] as $tabKey => $tabLabel)
                 <a href="{{ route('owner.orders.index', ['status' => $tabKey]) }}"
-                   class="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-bold min-h-[38px] {{ $activeTab === $tabKey ? 'bg-forest-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
-                    {{ $tabLabel }}
+                   class="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-bold transition-colors {{ $activeTab === $tabKey ? 'bg-forest-700 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200' }}">
+                    <span>{{ $tabLabel }}</span>
+                    @if($tabKey === 'pending_payment' && ($counts['pending_payments'] ?? 0) > 0)
+                        <span class="inline-flex min-w-5 items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-extrabold tabular-nums {{ $activeTab === $tabKey ? 'bg-white text-forest-800' : 'bg-orange-600 text-white' }}">
+                            {{ $counts['pending_payments'] }}
+                        </span>
+                    @endif
                 </a>
             @endforeach
         </div>

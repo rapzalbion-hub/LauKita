@@ -36,6 +36,8 @@ class OwnerOrderController extends Controller
         if ($status = $request->query('status')) {
             if ($status === 'menunggu') {
                 $query->whereIn('status', ['pesanan_dibuat', 'menunggu_dp']);
+            } elseif ($status === 'pending_payment') {
+                $query->whereHas('payments', fn ($q) => $q->where('verification_status', 'pending'));
             } elseif ($status === 'produksi') {
                 $query->whereIn('status', ['dalam_produksi', 'packing', 'siap_dikirim', 'dalam_pengiriman']);
             } elseif ($status !== 'semua') {
@@ -64,6 +66,7 @@ class OwnerOrderController extends Controller
         $counts = [
             'total' => Order::count(),
             'menunggu_dp' => Order::whereIn('status', ['pesanan_dibuat', 'menunggu_dp'])->count(),
+            'pending_payments' => Order::whereHas('payments', fn ($q) => $q->where('verification_status', 'pending'))->count(),
             'produksi' => Order::whereIn('status', ['dalam_produksi', 'packing', 'siap_dikirim'])->count(),
             'selesai' => Order::where('status', 'selesai')->count(),
         ];
@@ -99,10 +102,11 @@ class OwnerOrderController extends Controller
 
     public function reject(Request $request, Order $order)
     {
+        $reason = trim((string) $request->input('notes', ''));
         $this->orderService->updateOrderStatus(
             $order,
             'ditolak',
-            $request->input('notes', 'Pesanan ditolak oleh Owner.')
+            $reason !== '' ? $reason : 'Pesanan ditolak oleh Owner.'
         );
 
         return back()->with('success', "Pesanan {$order->order_number} telah ditolak.");
@@ -122,12 +126,20 @@ class OwnerOrderController extends Controller
 
     public function verifyPayment(Request $request, Payment $payment)
     {
-        $approved = $request->input('action', 'approve') === 'approve';
-        $this->paymentService->verifyPayment($payment, $approved, $request->input('notes'));
+        $validated = $request->validate([
+            'action' => ['nullable', 'in:approve,reject'],
+            'notes' => ['required_if:action,reject', 'nullable', 'string', 'min:5', 'max:500'],
+        ], [
+            'notes.required_if' => 'Alasan penolakan bukti pembayaran wajib diisi (minimal 5 karakter).',
+            'notes.min' => 'Alasan penolakan minimal 5 karakter agar jelas bagi pelanggan.',
+        ]);
+
+        $approved = ($validated['action'] ?? 'approve') === 'approve';
+        $this->paymentService->verifyPayment($payment, $approved, $validated['notes'] ?? null);
 
         return back()->with('success', $approved
             ? "Pembayaran {$payment->payment_number} berhasil diverifikasi."
-            : "Pembayaran {$payment->payment_number} telah ditolak.");
+            : "Pembayaran {$payment->payment_number} telah ditolak dan alasan dikirim ke pelanggan.");
     }
 
     public function recordPayment(Request $request, Order $order)
@@ -164,9 +176,24 @@ class OwnerOrderController extends Controller
 
     public function processRefund(Request $request, Refund $refund)
     {
+        $validated = $request->validate([
+            'refund_method' => ['nullable', 'in:transfer_bank,qris,tunai'],
+            'notes' => ['nullable', 'string', 'max:500'],
+            'proof_file' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+        ], [
+            'proof_file.mimes' => 'Bukti transfer refund harus berformat JPG, PNG, atau PDF.',
+            'proof_file.max' => 'Ukuran file bukti transfer refund maksimal 2 MB.',
+        ]);
+
+        $proofPath = null;
+        if ($request->hasFile('proof_file')) {
+            $proofPath = $request->file('proof_file')->store('refunds', 'public');
+        }
+
         $this->cancellationService->markRefundCompleted($refund, [
-            'refund_method' => $request->input('refund_method', 'transfer_bank'),
-            'notes' => $request->input('notes', 'Refund telah ditransfer ke rekening pelanggan.'),
+            'refund_method' => $validated['refund_method'] ?? 'transfer_bank',
+            'proof_path' => $proofPath,
+            'notes' => filled($validated['notes'] ?? null) ? $validated['notes'] : null,
             'processed_by' => auth()->id(),
         ]);
 

@@ -289,14 +289,39 @@ class OwnerOperationsController extends Controller
         return back()->with('success', 'Supplier baru berhasil ditambahkan.');
     }
 
-    public function expenses()
+    public function expenses(Request $request)
     {
-        $expenses = Expense::with(['recorder', 'purchase'])->latest('expense_date')->paginate(15);
+        $category = trim((string) $request->query('category', ''));
+        $startDate = trim((string) $request->query('start_date', ''));
+        $endDate = trim((string) $request->query('end_date', ''));
+        $search = trim((string) $request->query('q', ''));
+
+        $query = Expense::with(['recorder', 'purchase'])
+            ->when($category !== '', fn ($q) => $q->where('category', $category))
+            ->when($startDate !== '', fn ($q) => $q->whereDate('expense_date', '>=', $startDate))
+            ->when($endDate !== '', fn ($q) => $q->whereDate('expense_date', '<=', $endDate))
+            ->when($search !== '', function ($q) use ($search) {
+                $q->where(function ($sub) use ($search) {
+                    $sub->where('expense_number', 'like', "%{$search}%")
+                        ->orWhere('title', 'like', "%{$search}%")
+                        ->orWhere('notes', 'like', "%{$search}%");
+                });
+            });
+
+        $filteredTotal = (float) (clone $query)->sum('amount');
+        $filteredCount = (clone $query)->count();
+        $expenses = $query->latest('expense_date')->latest('id')->paginate(15)->withQueryString();
         $categories = Expense::categories();
 
         return view('owner.expenses.index', [
             'expenses' => $expenses,
             'categories' => $categories,
+            'filteredTotal' => $filteredTotal,
+            'filteredCount' => $filteredCount,
+            'activeCategory' => $category,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'search' => $search,
         ]);
     }
 
@@ -572,15 +597,28 @@ class OwnerOperationsController extends Controller
         return back()->with('success', 'Tugas baru berhasil diberikan kepada karyawan.');
     }
 
-    public function customers()
+    public function customers(Request $request)
     {
+        $search = trim((string) $request->query('q', ''));
+
         $customers = Customer::withCount('orders')
             ->withSum('orders', 'total_amount')
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($sub) use ($search) {
+                    $sub->where('name', 'like', "%{$search}%")
+                        ->orWhere('whatsapp', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('address', 'like', "%{$search}%")
+                        ->orWhere('area_name', 'like', "%{$search}%");
+                });
+            })
             ->orderByDesc('orders_count')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
         return view('owner.customers.index', [
             'customers' => $customers,
+            'search' => $search,
         ]);
     }
 

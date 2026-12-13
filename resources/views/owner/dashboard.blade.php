@@ -24,7 +24,7 @@
                 7 Hari
             </a>
 
-            <a href="{{ route('owner.orders.index', ['status' => 'menunggu']) }}"
+            <a href="{{ route('owner.orders.index', ['status' => 'pending_payment']) }}"
                aria-label="Notifikasi: {{ $pendingVerificationsCount }} pembayaran menunggu verifikasi"
                title="{{ $pendingVerificationsCount }} pembayaran menunggu verifikasi"
                class="relative col-span-2 inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-700 hover:bg-cream-100 sm:col-span-1">
@@ -286,17 +286,24 @@
         </div>
 
         <div class="card-surface p-5">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-base font-extrabold text-slate-900">Notifikasi Sistem Terbaru</h2>
-                <a href="{{ route('owner.production.index') }}" class="text-xs font-bold text-forest-800 hover:underline">Lihat Rekap Dapur</a>
+                <div class="flex items-center gap-3">
+                    <a href="{{ route('user.notifications') }}" class="text-xs font-bold text-forest-800 hover:underline">Semua Notifikasi</a>
+                    <a href="{{ route('owner.production.index') }}" class="text-xs font-bold text-slate-700 hover:underline">Rekap Dapur</a>
+                </div>
             </div>
 
             <div class="mt-3 space-y-2.5">
                 @forelse($notifications as $notif)
-                    <div class="rounded-xl border border-slate-200 bg-cream-50 px-4 py-2.5 text-sm">
-                        <p class="font-bold text-slate-900">{{ $notif->data['title'] ?? 'Notifikasi' }}</p>
-                        <p class="text-xs text-slate-600">{{ $notif->data['message'] ?? '' }}</p>
-                    </div>
+                    <a href="{{ $notif->data['url'] ?? route('user.notifications') }}"
+                       class="block rounded-xl border border-slate-200 bg-cream-50 px-4 py-2.5 text-sm transition-colors hover:border-terracotta hover:bg-white">
+                        <div class="flex items-center justify-between gap-2">
+                            <p class="font-bold text-slate-900">{{ $notif->data['title'] ?? 'Notifikasi' }}</p>
+                            <span class="shrink-0 text-[11px] font-semibold text-forest-800">Buka</span>
+                        </div>
+                        <p class="mt-0.5 text-xs text-slate-600">{{ $notif->data['message'] ?? '' }}</p>
+                    </a>
                 @empty
                     <div class="rounded-xl border border-slate-200 bg-cream-50 p-4 text-sm text-slate-600">
                         Tidak ada notifikasi tertunda saat ini.

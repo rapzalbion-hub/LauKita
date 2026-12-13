@@ -124,6 +124,6 @@ class AuthController extends Controller
             return redirect()->route('employee.dashboard');
         }
 
-        return redirect()->route('customer.orders.index');
+        return redirect()->route('home');
     }
 }

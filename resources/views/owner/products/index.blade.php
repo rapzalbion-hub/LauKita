@@ -7,7 +7,7 @@
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div class="flex items-start gap-4">
                             <div class="h-20 w-24 shrink-0 overflow-hidden rounded-xl border border-slate-200">
-                                <x-food-illustration :code="$product->code" :name="$product->name" class="h-20 w-24" />
+                                <x-food-illustration :code="$product->code" :name="$product->name" :photoPath="$product->photo_path" class="h-20 w-24" />
                             </div>
                             <div>
                                 <div class="flex items-center gap-2">
@@ -71,9 +71,18 @@
                             <label for="edit-contents-{{ $product->id }}" class="block text-xs font-bold text-slate-700 mb-1">Isi Menu (Pisahkan koma)</label>
                             <input type="text" id="edit-contents-{{ $product->id }}" name="contents_text" value="{{ implode(', ', $product->contents_list ?? []) }}" class="input-catering">
                         </div>
-                        <div class="flex items-end gap-3">
-                            <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800">
-                                <input type="checkbox" name="is_active" value="1" @checked($product->is_active) class="rounded border-slate-300 text-forest-700">
+                        <div>
+                            <label for="edit-cap-{{ $product->id }}" class="block text-xs font-bold text-slate-700 mb-1">Kapasitas Orang (Opsional)</label>
+                            <input type="number" id="edit-cap-{{ $product->id }}" name="capacity_people" value="{{ $product->capacity_people }}" min="1" placeholder="Khusus tumpeng, mis. 10" class="input-catering tabular-nums">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label for="edit-photo-{{ $product->id }}" class="block text-xs font-bold text-slate-700 mb-1">Ganti Foto Produk (Opsional, JPG/PNG/WEBP maks. 2 MB)</label>
+                            <input type="file" id="edit-photo-{{ $product->id }}" name="photo" accept=".jpg,.jpeg,.png,.webp" class="block w-full text-xs text-slate-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-cream-100 file:px-3 file:py-2 file:font-semibold file:text-slate-800 hover:file:bg-cream-200">
+                        </div>
+                        <div class="flex items-end justify-between gap-3">
+                            <input type="hidden" name="is_active" value="0">
+                            <label class="inline-flex min-h-11 items-center gap-2 text-xs font-bold text-slate-800">
+                                <input type="checkbox" name="is_active" value="1" @checked($product->is_active) class="h-4 w-4 rounded border-slate-300 text-forest-700">
                                 <span>Aktif</span>
                             </label>
                             <button type="submit" class="btn-forest text-xs py-2 px-4">Simpan</button>
@@ -129,13 +138,23 @@
                         <label for="new-desc" class="block text-xs font-bold text-slate-700 mb-1">Deskripsi</label>
                         <textarea id="new-desc" name="description" rows="2" placeholder="Deskripsi lengkap menu..." class="input-catering"></textarea>
                     </div>
+                    <div>
+                        <label for="new-cap" class="block text-xs font-bold text-slate-700 mb-1">Kapasitas Orang (Opsional, khusus tumpeng)</label>
+                        <input type="number" id="new-cap" name="capacity_people" min="1" placeholder="Contoh: 10 atau 40" class="input-catering tabular-nums">
+                    </div>
+                    <div>
+                        <label for="new-photo" class="block text-xs font-bold text-slate-700 mb-1">Foto Produk (Opsional, JPG/PNG/WEBP maks. 2 MB)</label>
+                        <input type="file" id="new-photo" name="photo" accept=".jpg,.jpeg,.png,.webp" class="block w-full text-xs text-slate-700 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-cream-100 file:px-3 file:py-2 file:font-semibold file:text-slate-800 hover:file:bg-cream-200">
+                    </div>
                     <div class="space-y-2 pt-1">
-                        <label class="flex items-center gap-2 text-xs font-bold text-slate-800">
-                            <input type="checkbox" name="counts_toward_box_capacity" value="1" checked class="rounded border-slate-300 text-forest-700">
+                        <input type="hidden" name="counts_toward_box_capacity" value="0">
+                        <label class="flex min-h-9 items-center gap-2 text-xs font-bold text-slate-800">
+                            <input type="checkbox" name="counts_toward_box_capacity" value="1" checked class="h-4 w-4 rounded border-slate-300 text-forest-700">
                             <span>Termasuk kuota kapasitas 300 box harian</span>
                         </label>
-                        <label class="flex items-center gap-2 text-xs font-bold text-slate-800">
-                            <input type="checkbox" name="uses_rice" value="1" checked class="rounded border-slate-300 text-forest-700">
+                        <input type="hidden" name="uses_rice" value="0">
+                        <label class="flex min-h-9 items-center gap-2 text-xs font-bold text-slate-800">
+                            <input type="checkbox" name="uses_rice" value="1" checked class="h-4 w-4 rounded border-slate-300 text-forest-700">
                             <span>Menggunakan komponen Nasi/Beras</span>
                         </label>
                     </div>

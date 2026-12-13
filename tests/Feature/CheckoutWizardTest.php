@@ -470,4 +470,168 @@ class CheckoutWizardTest extends TestCase
         $this->assertSame('dp_menunggu_verifikasi', $order->fresh()->payment_status);
         $this->assertEquals(2, $order->payments()->count());
     }
+
+    public function test_customer_address_book_crud_checkout_integration_and_invoice_pdf_download(): void
+    {
+        $customer = User::where('role', 'pelanggan')->firstOrFail();
+        $otherCustomer = User::create([
+            'name' => 'Pelanggan Lain',
+            'email' => 'pelanggan.lain@example.test',
+            'phone' => '081200009999',
+            'role' => 'pelanggan',
+            'is_active' => true,
+            'password' => bcrypt('password123'),
+        ]);
+        $otherCustomer->assignRole('pelanggan');
+
+        // 1. Add first address -> automatically default
+        $this->actingAs($customer)
+            ->post(route('customer.addresses.store'), [
+                'label' => 'Rumah',
+                'recipient_name' => 'Andi Wijaya',
+                'whatsapp' => '081298765432',
+                'district' => 'Bojonegoro',
+                'full_address' => 'Jl. Panglima Sudirman No. 10, Bojonegoro',
+                'location_notes' => 'Pagar cokelat',
+            ])
+            ->assertRedirect(route('customer.addresses.index'));
+
+        $homeAddr = $customer->addresses()->firstOrFail();
+        $this->assertTrue($homeAddr->is_default);
+
+        // 2. Add second address & switch default
+        $this->actingAs($customer)
+            ->post(route('customer.addresses.store'), [
+                'label' => 'Kantor',
+                'recipient_name' => 'Andi Wijaya (Kantor)',
+                'whatsapp' => '081298765432',
+                'district' => 'Kapas',
+                'full_address' => 'Jl. Raya Kapas Km 5, Gedung Pertemuan',
+                'location_notes' => 'Resepsionis lantai 1',
+                'is_default' => '1',
+            ])
+            ->assertRedirect(route('customer.addresses.index'));
+
+        $officeAddr = $customer->addresses()->where('label', 'Kantor')->firstOrFail();
+        $this->assertTrue($officeAddr->is_default);
+        $this->assertFalse($homeAddr->fresh()->is_default);
+
+        // 3. Edit existing address
+        $this->actingAs($customer)
+            ->put(route('customer.addresses.update', $homeAddr), [
+                'label' => 'Rumah Utama',
+                'recipient_name' => 'Andi Wijaya',
+                'whatsapp' => '081298765432',
+                'district' => 'Dander',
+                'full_address' => 'Jl. Raya Dander No. 77, Bojonegoro',
+                'location_notes' => 'Dekat masjid',
+            ])
+            ->assertRedirect(route('customer.addresses.index'));
+
+        $this->assertSame('Rumah Utama', $homeAddr->fresh()->label);
+        $this->assertSame('Dander', $homeAddr->fresh()->area_name);
+
+        // 4. Switch default back to Rumah Utama & verify ownership isolation
+        $this->actingAs($customer)
+            ->post(route('customer.addresses.default', $homeAddr))
+            ->assertRedirect(route('customer.addresses.index'));
+        $this->assertTrue($homeAddr->fresh()->is_default);
+
+        $this->actingAs($otherCustomer)
+            ->delete(route('customer.addresses.destroy', $homeAddr))
+            ->assertForbidden();
+
+        // 5. Checkout Step 3 auto-prefills default address & can save a new address to book
+        $paketA = Product::where('code', 'PKT-A')->firstOrFail();
+        $deliveryDate = Carbon::now('Asia/Jakarta')->addDays(5)->toDateString();
+
+        $this->actingAs($customer)
+            ->post(route('checkout.menu.store'), [
+                'items' => [['product_id' => $paketA->id, 'quantity' => 30]],
+            ])->assertRedirect(route('checkout.schedule'));
+
+        $this->actingAs($customer)
+            ->post(route('checkout.schedule.store'), [
+                'delivery_date' => $deliveryDate,
+                'delivery_time' => '11:00',
+            ])->assertRedirect(route('checkout.address'));
+
+        $this->actingAs($customer)
+            ->get(route('checkout.address'))
+            ->assertOk()
+            ->assertSee('Jl. Raya Dander No. 77, Bojonegoro')
+            ->assertSee('Kelola Buku Alamat')
+            ->assertSee('Simpan alamat ini ke Buku Alamat saya');
+
+        $this->actingAs($customer)
+            ->post(route('checkout.address.store'), [
+                'customer_name' => 'Andi Acara',
+                'customer_whatsapp' => '081298765432',
+                'delivery_district' => 'Kalitidu',
+                'delivery_address' => 'Gedung Serbaguna Kalitidu No. 2, Bojonegoro',
+                'location_notes' => 'Pintu selatan',
+                'save_to_address_book' => '1',
+                'address_label' => 'Gedung Acara',
+            ])->assertRedirect(route('checkout.payment'));
+
+        $this->assertDatabaseHas('customer_addresses', [
+            'user_id' => $customer->id,
+            'label' => 'Gedung Acara',
+            'area_name' => 'Kalitidu',
+        ]);
+
+        // 6. Delete default address -> remaining address automatically becomes default
+        $this->actingAs($customer)
+            ->delete(route('customer.addresses.destroy', $homeAddr))
+            ->assertRedirect(route('customer.addresses.index'));
+        $this->assertTrue($customer->addresses()->where('is_default', true)->exists());
+
+        // 7. Complete order & test Customer Invoice PDF download authorization
+        $this->actingAs($customer)
+            ->post(route('checkout.confirm'), [
+                'payment_method' => 'tunai',
+            ])->assertRedirect();
+
+        $order = Order::latest('id')->firstOrFail();
+
+        $this->actingAs($customer)
+            ->get(route('checkout.success', $order->order_number))
+            ->assertOk()
+            ->assertSee('Unduh Invoice PDF');
+
+        $pdfResponse = $this->actingAs($customer)
+            ->get(route('customer.orders.invoice', ['orderNumber' => $order->order_number]));
+        $pdfResponse->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdfResponse->headers->get('content-type'));
+
+        // Guest with matching WhatsApp can download; unrelated customer without matching WhatsApp gets 403
+        $this->actingAs($otherCustomer)
+            ->get(route('customer.orders.invoice', ['orderNumber' => $order->order_number]))
+            ->assertForbidden();
+
+        $this->actingAs($otherCustomer)
+            ->get(route('customer.orders.invoice', [
+                'orderNumber' => $order->order_number,
+                'whatsapp' => $order->customer_whatsapp,
+            ]))
+            ->assertOk();
+    }
+
+    public function test_customer_login_redirects_to_home_while_staff_roles_keep_dashboards(): void
+    {
+        $customer = User::where('role', 'pelanggan')->firstOrFail();
+        $owner = User::where('role', 'owner')->firstOrFail();
+
+        $this->post(route('login.submit'), [
+            'email' => $customer->email,
+            'password' => 'password123',
+        ])->assertRedirect(route('home'));
+
+        $this->post(route('logout'));
+
+        $this->post(route('login.submit'), [
+            'email' => $owner->email,
+            'password' => 'password123',
+        ])->assertRedirect(route('owner.dashboard'));
+    }
 }

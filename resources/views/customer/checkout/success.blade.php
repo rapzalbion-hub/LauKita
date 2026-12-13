@@ -140,22 +140,27 @@
                         <span>Lihat Detail Pesanan</span>
                         <x-icon name="arrow-right" class="h-4 w-4" />
                     </a>
-                    <a href="{{ route('home') }}"
+                    <a href="{{ route('customer.orders.invoice', ['orderNumber' => $order->order_number, 'whatsapp' => $order->customer_whatsapp]) }}"
                        class="btn-forest-outline flex-1 justify-center py-3 text-sm font-bold">
-                        <x-icon name="home" class="h-4 w-4" />
-                        <span>Kembali ke Beranda</span>
+                        <x-icon name="download" class="h-4 w-4" />
+                        <span>Unduh Invoice PDF</span>
                     </a>
                 </div>
 
-                @auth
-                    @if(auth()->user()->isPelanggan())
-                        <div class="text-center">
-                            <a href="{{ route('customer.orders.index') }}" class="inline-flex min-h-11 items-center text-xs font-semibold text-[#8A5032] underline-offset-2 hover:underline">
+                <div class="flex flex-wrap items-center justify-center gap-4 pt-1">
+                    <a href="{{ route('home') }}"
+                       class="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#402719] underline-offset-2 hover:text-[#8A5032] hover:underline">
+                        <x-icon name="home" class="h-4 w-4" />
+                        <span>Kembali ke Beranda</span>
+                    </a>
+                    @auth
+                        @if(auth()->user()->isPelanggan())
+                            <a href="{{ route('customer.orders.index') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-[#8A5032] underline-offset-2 hover:underline">
                                 Buka Riwayat Pesanan Saya
                             </a>
-                        </div>
-                    @endif
-                @endauth
+                        @endif
+                    @endauth
+                </div>
             </div>
         </div>
     </div>

@@ -4,12 +4,12 @@
     <meta charset="utf-8">
     <title>Nota Pesanan {{ $order->order_number }}</title>
     <style>
-        body { font-family: DejaVu Sans, Arial, sans-serif; color: #0f172a; font-size: 12px; margin: 24px; }
-        .header { border-bottom: 2px solid #14532d; padding-bottom: 12px; margin-bottom: 16px; }
-        .title { font-size: 18px; font-weight: bold; color: #14532d; }
+        body { font-family: DejaVu Sans, Arial, sans-serif; color: #402719; font-size: 12px; margin: 24px; }
+        .header { border-bottom: 2px solid #8A5032; padding-bottom: 12px; margin-bottom: 16px; }
+        .title { font-size: 18px; font-weight: bold; color: #8A5032; }
         table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-        th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
-        th { background: #f1f5f9; font-weight: bold; }
+        th, td { border: 1px solid #EADCCB; padding: 8px; text-align: left; }
+        th { background: #FFF7EC; color: #402719; font-weight: bold; }
         .right { text-align: right; }
         .summary { margin-top: 16px; width: 320px; margin-left: auto; }
     </style>

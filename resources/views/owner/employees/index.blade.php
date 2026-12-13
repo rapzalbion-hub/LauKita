@@ -35,7 +35,7 @@
                                     <td class="px-4 py-3 text-center">
                                         <x-status-badge :status="$member->is_active ? 'tersedia' : 'dibatalkan'" :label="$member->is_active ? 'Aktif' : 'Nonaktif'" />
                                     </td>
-                                    <td class="px-4 py-3 text-right">
+                                    <td class="px-4 py-3 text-right" x-data="{ resetOpen: false }" @keydown.escape.window="resetOpen = false">
                                         @if($member->isKaryawan())
                                             <form method="POST" action="{{ route('owner.employees.specialization.update', $member) }}" class="mb-2 flex items-center justify-end gap-1.5">
                                                 @csrf
@@ -51,11 +51,36 @@
                                             </form>
                                         @endif
                                         @if($member->id !== auth()->id())
-                                            <form method="POST" action="{{ route('owner.employees.toggle', $member->id) }}" class="inline">
-                                                @csrf
-                                                <button type="submit" class="btn-neutral px-2.5 py-1 text-xs">
-                                                    {{ $member->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                            <div class="flex flex-wrap items-center justify-end gap-1.5">
+                                                <button type="button"
+                                                        @click="resetOpen = !resetOpen"
+                                                        :aria-expanded="resetOpen.toString()"
+                                                        class="btn-forest-outline px-2.5 py-1 text-xs">
+                                                    Reset Password
                                                 </button>
+                                                <form method="POST" action="{{ route('owner.employees.toggle', $member->id) }}" class="inline">
+                                                    @csrf
+                                                    <button type="submit" class="btn-neutral px-2.5 py-1 text-xs">
+                                                        {{ $member->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                                    </button>
+                                                </form>
+                                            </div>
+                                            <form x-show="resetOpen"
+                                                  style="display: none;"
+                                                  method="POST"
+                                                  action="{{ route('owner.employees.reset-password', $member->id) }}"
+                                                  class="mt-2 flex flex-wrap items-center justify-end gap-1.5 rounded-lg border border-slate-200 bg-cream-50 p-2 text-left">
+                                                @csrf
+                                                <label for="reset-pass-{{ $member->id }}" class="sr-only">Password baru untuk {{ $member->name }}</label>
+                                                <input type="password"
+                                                       id="reset-pass-{{ $member->id }}"
+                                                       name="new_password"
+                                                       required
+                                                       minlength="6"
+                                                       placeholder="Password baru (min. 6)"
+                                                       class="input-catering min-h-9 w-44 py-1 text-xs">
+                                                <button type="submit" class="btn-forest min-h-9 px-3 py-1 text-xs">Simpan</button>
+                                                <button type="button" @click="resetOpen = false" class="btn-neutral min-h-9 px-2.5 py-1 text-xs">Batal</button>
                                             </form>
                                         @endif
                                     </td>

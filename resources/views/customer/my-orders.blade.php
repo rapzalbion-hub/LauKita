@@ -36,6 +36,10 @@
                                 Bayar / Upload Bukti
                             </a>
                         @endif
+                        <a href="{{ route('customer.orders.invoice', ['orderNumber' => $order->order_number]) }}" class="btn-neutral min-h-11 justify-center px-3.5 py-2 text-xs">
+                            <x-icon name="download" class="h-4 w-4" />
+                            <span>Invoice PDF</span>
+                        </a>
                         <a href="{{ route('tracking.index', ['order_number' => $order->order_number, 'whatsapp' => $order->customer_whatsapp]) }}" class="btn-forest-outline min-h-11 justify-center px-3.5 py-2 text-xs">
                             Detail &amp; Tracking
                         </a>

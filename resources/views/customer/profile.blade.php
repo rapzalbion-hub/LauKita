@@ -7,6 +7,17 @@
         </div>
 
         <div class="space-y-5">
+            <section class="card-surface flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-7" aria-labelledby="profile-address-heading">
+                <div>
+                    <h2 id="profile-address-heading" class="text-lg font-extrabold text-slate-900">Buku Alamat Pengiriman</h2>
+                    <p class="mt-1 text-sm text-slate-600">Simpan lebih dari satu alamat, ubah alamat, atau ganti alamat utama untuk mempercepat checkout.</p>
+                </div>
+                <a href="{{ route('customer.addresses.index') }}" class="btn-forest-outline shrink-0 justify-center">
+                    <x-icon name="map-pin" class="h-4 w-4" />
+                    <span>Kelola Alamat Saya</span>
+                </a>
+            </section>
+
             <section class="card-surface p-5 sm:p-7" aria-labelledby="profile-photo-heading">
                 <h2 id="profile-photo-heading" class="text-lg font-extrabold text-slate-900">Foto profil</h2>
                 <p class="mt-1 text-sm text-slate-600">Gunakan gambar JPG, PNG, atau WebP hingga 2 MB.</p>
@@ -14,7 +25,7 @@
                 <div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
                     <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-cream-100 text-2xl font-extrabold text-forest-900">
                         @if($user->avatar_path)
-                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_path) }}" alt="Foto profil {{ $user->name }}" class="h-full w-full object-cover">
+                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_path) }}" alt="Foto profil {{ $user->name }}" width="96" height="96" class="h-full w-full object-cover">
                         @else
                             {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
                         @endif
