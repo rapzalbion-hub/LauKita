@@ -24,8 +24,13 @@ class DeliveryController extends Controller
 
         $statsQuery = clone $query;
 
-        if (in_array($request->query('status'), ['pending', 'dalam_perjalanan', 'terkirim', 'bermasalah'], true)) {
-            $query->where('status', $request->query('status'));
+        $statusFilter = $request->query('status');
+        if ($statusFilter === 'pending') {
+            $query->whereIn('status', ['pending', 'dalam_proses']);
+        } elseif ($statusFilter === 'terkirim') {
+            $query->whereIn('status', ['terkirim', 'selesai']);
+        } elseif (in_array($statusFilter, ['dalam_perjalanan', 'bermasalah'], true)) {
+            $query->where('status', $statusFilter);
         }
 
         if ($date = $request->query('date')) {
@@ -42,12 +47,14 @@ class DeliveryController extends Controller
         ];
 
         $tasks = $query
-            ->orderByRaw("CASE WHEN status IN ('pending', 'dalam_proses', 'bermasalah') THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN status = 'dalam_perjalanan' THEN 0 WHEN status IN ('pending', 'dalam_proses', 'bermasalah') THEN 1 ELSE 2 END")
             ->orderBy('task_date')
             ->orderBy('deadline_at')
             ->paginate(12)
             ->withQueryString();
 
-        return view('employee.deliveries.index', compact('tasks', 'stats'));
+        $todayDate = now('Asia/Jakarta')->toDateString();
+
+        return view('employee.deliveries.index', compact('tasks', 'stats', 'todayDate'));
     }
 }

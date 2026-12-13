@@ -87,7 +87,7 @@
         ],
         'pengiriman' => [
             ['label' => 'Tugas Pengiriman', 'route' => 'employee.deliveries.index', 'active' => 'employee.deliveries.*', 'icon' => 'truck', 'badge' => $employeeDeliveryBadge, 'badgeLabel' => 'pengiriman aktif'],
-            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'matchRangeOrOther' => true],
+            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
         ],
         'packing_qc' => [
             ['label' => 'Packing & QC', 'route' => 'employee.quality-control.index', 'active' => 'employee.quality-control.*', 'icon' => 'check-circle', 'badge' => $employeeQcBadge, 'badgeLabel' => 'pesanan menunggu QC'],

@@ -289,9 +289,49 @@ class EmployeeController extends Controller
                     $this->orderService->updateOrderStatus($order, 'terkirim', "Bukti serah terima diunggah oleh {$user->name}.", $user->id);
                     if ((float) $order->remaining_amount <= 0) {
                         $this->orderService->updateOrderStatus($order->fresh(), 'selesai', 'Pesanan terkirim dan seluruh pembayaran telah lunas.', $user->id);
+                    } else {
+                        $remainingFormatted = 'Rp' . number_format((float) $order->remaining_amount, 0, ',', '.');
+                        $orderAdmins = User::where('role', 'karyawan')->where('employee_type', 'admin_pesanan')->where('is_active', true)->get();
+                        if ($orderAdmins->isNotEmpty()) {
+                            Notification::send($orderAdmins, new CateringDatabaseNotification(
+                                'Pesanan Terkirim & Menunggu Pelunasan',
+                                "Pesanan {$order->order_number} telah diserahkan oleh {$user->name}. Sisa tagihan: {$remainingFormatted}.",
+                                'terkirim_belum_lunas',
+                                "/employee/admin/orders/{$order->id}"
+                            ));
+                        }
+                        $owners = User::where('role', 'owner')->where('is_active', true)->get();
+                        if ($owners->isNotEmpty()) {
+                            Notification::send($owners, new CateringDatabaseNotification(
+                                'Pesanan Terkirim & Menunggu Pelunasan',
+                                "Pesanan {$order->order_number} telah diserahkan oleh {$user->name}. Sisa tagihan: {$remainingFormatted}.",
+                                'terkirim_belum_lunas',
+                                "/owner/orders/{$order->id}"
+                            ));
+                        }
                     }
                 } elseif ($task->task_type === 'pengiriman' && $newStatus === 'bermasalah') {
-                    $this->orderService->updateOrderStatus($order, 'pengiriman_bermasalah', $validated['employee_notes'] ?? 'Ada kendala saat pengiriman.', $user->id);
+                    $problemNote = $validated['employee_notes'] ?? 'Ada kendala saat pengiriman.';
+                    $this->orderService->updateOrderStatus($order, 'pengiriman_bermasalah', $problemNote, $user->id);
+
+                    $orderAdmins = User::where('role', 'karyawan')->where('employee_type', 'admin_pesanan')->where('is_active', true)->get();
+                    if ($orderAdmins->isNotEmpty()) {
+                        Notification::send($orderAdmins, new CateringDatabaseNotification(
+                            'Kendala Pengiriman Dilaporkan',
+                            "{$order->order_number} ({$user->name}): {$problemNote}",
+                            'pengiriman_bermasalah',
+                            "/employee/admin/orders/{$order->id}"
+                        ));
+                    }
+                    $owners = User::where('role', 'owner')->where('is_active', true)->get();
+                    if ($owners->isNotEmpty()) {
+                        Notification::send($owners, new CateringDatabaseNotification(
+                            'Kendala Pengiriman Dilaporkan',
+                            "{$order->order_number} ({$user->name}): {$problemNote}",
+                            'pengiriman_bermasalah',
+                            "/owner/orders/{$order->id}"
+                        ));
+                    }
                 }
             }
         }

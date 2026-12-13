@@ -1167,6 +1167,113 @@ class EmployeeWorkflowTest extends TestCase
         $this->assertSame('menunggu_penerimaan', $chkLarge->fresh()->shopping_status);
     }
 
+    public function test_delivery_notifications_handover_note_display_status_filters_and_sidebar_active(): void
+    {
+        Storage::fake('public');
+
+        $courier = User::where('employee_type', 'pengiriman')->firstOrFail();
+        $admin = User::where('employee_type', 'admin_pesanan')->firstOrFail();
+        $owner = User::where('role', 'owner')->firstOrFail();
+
+        $order = $this->makeOrder('siap_dikirim', [
+            'confirmed_at' => now(),
+            'total_amount' => 100000,
+            'dp_amount' => 50000,
+            'paid_amount' => 50000,
+            'remaining_amount' => 50000,
+            'payment_status' => 'dp_terverifikasi',
+        ]);
+        $task = EmployeeTask::create([
+            'title' => 'Pengiriman ' . $order->order_number,
+            'task_type' => 'pengiriman',
+            'assigned_to' => $courier->id,
+            'order_id' => $order->id,
+            'task_date' => now()->toDateString(),
+            'status' => 'pending',
+            'priority' => 'tinggi',
+        ]);
+
+        // 1. Start delivery -> report problem -> notifies Owner & Admin Pesanan, shows red "Catatan kendala"
+        $this->actingAs($courier)
+            ->post(route('employee.tasks.status', $task), ['status' => 'dalam_perjalanan'])
+            ->assertRedirect();
+
+        $this->actingAs($courier)
+            ->post(route('employee.tasks.status', $task), [
+                'status' => 'bermasalah',
+                'employee_notes' => 'Jalan ditutup acara kampung, cari jalur alternatif.',
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue($admin->notifications()->get()->contains(fn ($n) => ($n->data['category'] ?? null) === 'pengiriman_bermasalah'));
+        $this->assertTrue($owner->notifications()->get()->contains(fn ($n) => ($n->data['category'] ?? null) === 'pengiriman_bermasalah'));
+
+        $this->actingAs($courier)
+            ->get(route('employee.deliveries.index'))
+            ->assertOk()
+            ->assertSee('Catatan kendala:')
+            ->assertSee('Telepon')
+            ->assertSee('Hari Ini');
+
+        // 2. Resume & mark delivered with remaining balance -> notifies Owner & Admin Pesanan, shows green "Catatan serah terima"
+        $this->actingAs($courier)
+            ->post(route('employee.tasks.status', $task), ['status' => 'dalam_perjalanan'])
+            ->assertRedirect();
+
+        $this->actingAs($courier)
+            ->post(route('employee.tasks.status', $task), [
+                'status' => 'terkirim',
+                'proof_file' => UploadedFile::fake()->image('serah-terima-rt.png'),
+                'employee_notes' => 'Diterima oleh Pak RT di pos satpam.',
+            ])
+            ->assertRedirect();
+
+        $this->assertTrue($admin->notifications()->get()->contains(fn ($n) => ($n->data['category'] ?? null) === 'terkirim_belum_lunas'));
+        $this->assertTrue($owner->notifications()->get()->contains(fn ($n) => ($n->data['category'] ?? null) === 'terkirim_belum_lunas'));
+
+        $this->actingAs($courier)
+            ->get(route('employee.deliveries.index', ['status' => 'terkirim']))
+            ->assertOk()
+            ->assertSee('Catatan serah terima:')
+            ->assertSee('Diterima oleh Pak RT di pos satpam.')
+            ->assertDontSee('Catatan kendala:')
+            ->assertSee('Sisa Bayar:');
+
+        // 3. Active "dalam_perjalanan" delivery always sorts above older "terkirim" deliveries
+        $olderDeliveredOrder = $this->makeOrder('terkirim', ['confirmed_at' => now(), 'paid_amount' => 100000, 'remaining_amount' => 0]);
+        EmployeeTask::create([
+            'title' => 'Pengiriman ' . $olderDeliveredOrder->order_number,
+            'task_type' => 'pengiriman',
+            'assigned_to' => $courier->id,
+            'order_id' => $olderDeliveredOrder->id,
+            'task_date' => now()->subDays(3)->toDateString(),
+            'status' => 'terkirim',
+            'priority' => 'normal',
+        ]);
+        $activeOrder = $this->makeOrder('dalam_pengiriman', ['confirmed_at' => now(), 'paid_amount' => 50000, 'remaining_amount' => 50000]);
+        EmployeeTask::create([
+            'title' => 'Pengiriman ' . $activeOrder->order_number,
+            'task_type' => 'pengiriman',
+            'assigned_to' => $courier->id,
+            'order_id' => $activeOrder->id,
+            'task_date' => now()->addDay()->toDateString(),
+            'status' => 'dalam_perjalanan',
+            'priority' => 'tinggi',
+        ]);
+
+        $this->actingAs($courier)
+            ->get(route('employee.deliveries.index'))
+            ->assertOk()
+            ->assertSeeInOrder([$activeOrder->order_number, $olderDeliveredOrder->order_number]);
+
+        // 4. Courier sidebar "Tugas Lain" stays highlighted when viewing today filter on dashboard
+        $dashboardHtml = $this->actingAs($courier)
+            ->get(route('employee.dashboard', ['date' => now('Asia/Jakarta')->toDateString()]))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(1, substr_count($dashboardHtml, 'aria-current="page"'));
+    }
+
     private function makeOrder(string $status, array $overrides = []): Order
     {
         return Order::create(array_merge([
