@@ -21,7 +21,8 @@ class PaymentService
             if (! $autoVerify && in_array($order->status, ['dibatalkan', 'ditolak', 'selesai'], true)) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Pesanan ini tidak menerima pembayaran baru.']);
             }
-            if (! $autoVerify && ! $order->confirmed_at) {
+            $hasRejectedPayment = $order->payments()->where('verification_status', 'rejected')->exists();
+            if (! $autoVerify && ! $order->confirmed_at && ! $hasRejectedPayment) {
                 throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Pembayaran dapat dilakukan setelah Admin Pesanan mengonfirmasi pesanan.']);
             }
             if (! $autoVerify && $order->payments()->where('verification_status', 'pending')->exists()) {

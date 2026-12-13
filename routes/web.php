@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthController;
+use App\Http\Controllers\CheckoutController;
 use App\Http\Controllers\Customer\CustomerProfileController;
 use App\Http\Controllers\Employee\DeliveryController;
 use App\Http\Controllers\Employee\EmployeeController;
@@ -24,7 +25,17 @@ Route::post('/cart/add', [StorefrontController::class, 'addToCart'])->name('cart
 Route::put('/cart/update', [StorefrontController::class, 'updateCart'])->name('cart.update');
 Route::delete('/cart/{productId}', [StorefrontController::class, 'removeFromCart'])->name('cart.remove');
 
-Route::get('/checkout', [StorefrontController::class, 'checkout'])->name('checkout.index');
+Route::get('/checkout', [CheckoutController::class, 'stepMenu'])->name('checkout.index');
+Route::post('/checkout/menu', [CheckoutController::class, 'storeMenu'])->name('checkout.menu.store');
+Route::get('/checkout/schedule', [CheckoutController::class, 'stepSchedule'])->name('checkout.schedule');
+Route::get('/checkout/calendar-availability', [CheckoutController::class, 'calendarAvailability'])->name('checkout.calendar-availability');
+Route::post('/checkout/schedule', [CheckoutController::class, 'storeSchedule'])->name('checkout.schedule.store');
+Route::get('/checkout/address', [CheckoutController::class, 'stepAddress'])->name('checkout.address');
+Route::post('/checkout/address', [CheckoutController::class, 'storeAddress'])->name('checkout.address.store');
+Route::get('/checkout/payment', [CheckoutController::class, 'stepPayment'])->name('checkout.payment');
+Route::post('/checkout/confirm', [CheckoutController::class, 'confirmOrder'])->middleware('throttle:20,1')->name('checkout.confirm');
+Route::get('/checkout/success/{orderNumber}', [CheckoutController::class, 'success'])->name('checkout.success');
+
 Route::get('/checkout/capacity', [StorefrontController::class, 'checkCapacity'])->name('checkout.capacity');
 Route::post('/checkout', [StorefrontController::class, 'storeCheckout'])->middleware('throttle:30,1')->name('checkout.store');
 

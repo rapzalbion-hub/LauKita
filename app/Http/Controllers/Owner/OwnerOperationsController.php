@@ -32,6 +32,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class OwnerOperationsController extends Controller
@@ -602,6 +603,15 @@ class OwnerOperationsController extends Controller
 
     public function updateSettings(Request $request)
     {
+        $request->validate([
+            'qris_image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'remove_qris_image' => ['nullable', 'boolean'],
+        ], [
+            'qris_image.image' => 'File QRIS harus berupa gambar.',
+            'qris_image.mimes' => 'Gambar QRIS harus berformat JPG, PNG, atau WEBP.',
+            'qris_image.max' => 'Ukuran gambar QRIS maksimal 2 MB.',
+        ]);
+
         $fields = [
             'business_name' => ['group' => 'general', 'type' => 'string'],
             'business_tagline' => ['group' => 'general', 'type' => 'string'],
@@ -618,9 +628,6 @@ class OwnerOperationsController extends Controller
             'max_daily_box_capacity' => ['group' => 'production', 'type' => 'integer'],
             'max_daily_tumpeng_capacity' => ['group' => 'production', 'type' => 'integer'],
             'min_box_order' => ['group' => 'order', 'type' => 'integer'],
-            'lead_time_small_order_days' => ['group' => 'order', 'type' => 'integer'],
-            'lead_time_large_order_threshold' => ['group' => 'order', 'type' => 'integer'],
-            'lead_time_large_order_days' => ['group' => 'order', 'type' => 'integer'],
             'cancellation_refundable_min_days' => ['group' => 'cancellation', 'type' => 'integer'],
             'cancellation_h2_refund_percentage' => ['group' => 'cancellation', 'type' => 'integer'],
         ];
@@ -629,6 +636,20 @@ class OwnerOperationsController extends Controller
             if ($request->has($key)) {
                 Setting::setValue($key, $request->input($key), $meta['group'], $meta['type']);
             }
+        }
+
+        $previousQrisPath = Setting::getValue('qris_image_path');
+        if ($request->hasFile('qris_image')) {
+            $newQrisPath = $request->file('qris_image')->store('settings/qris', 'public');
+            Setting::setValue('qris_image_path', $newQrisPath, 'payment', 'string', 'Gambar QRIS Resmi');
+            if ($previousQrisPath && Storage::disk('public')->exists($previousQrisPath)) {
+                Storage::disk('public')->delete($previousQrisPath);
+            }
+        } elseif ($request->boolean('remove_qris_image') && $previousQrisPath) {
+            if (Storage::disk('public')->exists($previousQrisPath)) {
+                Storage::disk('public')->delete($previousQrisPath);
+            }
+            Setting::setValue('qris_image_path', null, 'payment', 'string', 'Gambar QRIS Resmi');
         }
 
         if ($request->filled('default_delivery_area')) {
@@ -642,7 +663,7 @@ class OwnerOperationsController extends Controller
             );
         }
 
-        AuditLog::record('settings.updated', 'Owner memperbarui pengaturan aplikasi AyamQu Catering.');
+        AuditLog::record('settings.updated', 'Owner memperbarui pengaturan aplikasi LauKita Catering.');
 
         return back()->with('success', 'Pengaturan aplikasi berhasil disimpan.');
     }

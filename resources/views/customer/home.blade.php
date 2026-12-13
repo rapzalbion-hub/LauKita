@@ -181,7 +181,7 @@
                                 <h3 class="text-sm font-extrabold text-slate-900">Jadwal Pemesanan Terjamin</h3>
                             </div>
                             <p class="mt-2 text-xs text-slate-600 leading-relaxed">
-                                Pemesanan 20-99 box dilayani minimal H-3, sedangkan pesanan besar 100-300 box dilayani minimal H-7 sebelum acara.
+                                Pemesanan 20-100 box dilayani minimal H-3, sedangkan pesanan 101-300 box dilayani minimal H-7 sebelum acara.
                             </p>
                         </div>
                     </div>

@@ -187,7 +187,7 @@ class OwnerOrderController extends Controller
 
     protected function exportCsv($orders)
     {
-        $filename = 'pesanan-ayamqu-' . now()->format('Ymd-His') . '.csv';
+        $filename = 'pesanan-laukita-' . now()->format('Ymd-His') . '.csv';
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",

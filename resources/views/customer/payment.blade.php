@@ -1,3 +1,15 @@
+@php
+    $latestPayment = $order->payments->sortByDesc('id')->first();
+    $latestRejectedPayment = $latestPayment && $latestPayment->verification_status === 'rejected'
+        ? $latestPayment
+        : null;
+    $hasRejectedPayment = $order->payments->contains(fn ($payment) => $payment->verification_status === 'rejected');
+    $qrisImagePath = \App\Models\Setting::getValue('qris_image_path');
+    $qrisImageUrl = $qrisImagePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($qrisImagePath)
+        ? \Illuminate\Support\Facades\Storage::disk('public')->url($qrisImagePath)
+        : null;
+@endphp
+
 <x-customer-layout :title="'Pembayaran DP - ' . $order->order_number">
     <div class="mx-auto max-w-2xl px-4 py-8 sm:px-6">
         <!-- Card Pembayaran Pesanan sesuai Prototype Pembayaran DP -->
@@ -25,6 +37,26 @@
                     @endif
                 </span>
             </div>
+
+            @if($latestRejectedPayment)
+                <div class="mt-4 rounded-xl border border-[#FECACA] bg-[#FEF2F2] px-4 py-3.5 text-sm text-[#7F1D1D]" role="alert">
+                    <div class="flex items-start gap-2.5">
+                        <x-icon name="alert" class="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" />
+                        <div class="min-w-0 flex-1">
+                            <p class="font-extrabold">Bukti Pembayaran Sebelumnya Ditolak</p>
+                            <p class="mt-1 text-xs font-semibold text-[#7F1D1D]">
+                                Alasan: {{ $latestRejectedPayment->notes ?: 'Bukti pembayaran tidak valid. Pastikan nominal dan data transfer terlihat jelas.' }}
+                            </p>
+                            @if($latestRejectedPayment->verified_at)
+                                <p class="mt-1 text-[11px] text-[#991B1B] tabular-nums">
+                                    Diperiksa pada {{ $latestRejectedPayment->verified_at->translatedFormat('d M Y, H:i') }} WIB ({{ $latestRejectedPayment->payment_number }})
+                                </p>
+                            @endif
+                            <p class="mt-1.5 text-xs text-[#7F1D1D]">Silakan unggah ulang bukti pembayaran yang benar menggunakan formulir di bawah ini.</p>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             <!-- Nominal Total & DP sesuai Prototype -->
             <div class="mt-5 grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-cream-50 p-4 sm:grid-cols-2">
@@ -54,10 +86,26 @@
                 <p class="font-bold text-slate-900">Informasi Rekening &amp; QRIS Resmi:</p>
                 <p class="mt-1 break-words text-slate-700">{{ \App\Models\Setting::getValue('bank_accounts', 'BCA 4120987654 a.n. LauKita Catering') }}</p>
                 <p class="mt-0.5 text-xs text-slate-600">QRIS: {{ \App\Models\Setting::getValue('qris_merchant_name', 'LAUKITA CATERING BOJONEGORO') }}</p>
+                @if($qrisImageUrl)
+                    <div class="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-200 pt-3">
+                        <img src="{{ $qrisImageUrl }}"
+                             alt="Kode QRIS Resmi LauKita Catering"
+                             width="160"
+                             height="160"
+                             class="h-36 w-36 rounded-lg border border-slate-200 bg-white object-contain p-1.5">
+                        <div class="min-w-0 flex-1 space-y-1 text-xs text-slate-700">
+                            <p class="font-bold text-slate-900">Pindai QRIS Resmi LauKita</p>
+                            <p>Scan kode QRIS ini untuk melakukan pembayaran DP atau pelunasan, lalu unggah bukti transaksi di bawah.</p>
+                            <a href="{{ $qrisImageUrl }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-9 items-center font-bold text-forest-800 underline underline-offset-2">
+                                Buka gambar QRIS ukuran penuh
+                            </a>
+                        </div>
+                    </div>
+                @endif
             </div>
 
             <!-- Form Upload Bukti Pembayaran -->
-            @if(!$order->confirmed_at)
+            @if(!$order->confirmed_at && !$hasRejectedPayment)
                 <div class="mt-6 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-950">Pembayaran dibuka setelah Admin Pesanan memeriksa dan mengonfirmasi pesanan Anda.</div>
             @elseif($order->payments->contains(fn($payment) => $payment->verification_status === 'pending'))
                 <div class="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">Bukti pembayaran sedang diperiksa. Tunggu hasil verifikasi sebelum mengirim bukti baru.</div>

@@ -119,16 +119,39 @@
                             </div>
                         </dl>
 
-                        @if($summary['total_boxes'] > 0 && $summary['total_boxes'] < 20)
+                        @php
+                            $minBoxOrder = (int) \App\Models\Setting::getValue('min_box_order', 20);
+                            $maxDailyBoxes = (int) \App\Models\Setting::getValue('max_daily_box_capacity', 300);
+                            $cartReadyForSchedule = ! empty($summary['items'])
+                                && ($summary['total_boxes'] === 0 || ($summary['total_boxes'] >= $minBoxOrder && $summary['total_boxes'] <= $maxDailyBoxes));
+                        @endphp
+
+                        @if($summary['total_boxes'] > 0 && $summary['total_boxes'] < $minBoxOrder)
                             <div class="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-950">
-                                Total paket box saat ini {{ $summary['total_boxes'] }} box. Tambahkan {{ 20 - $summary['total_boxes'] }} box lagi (boleh campur Paket A - C) sebelum checkout.
+                                Total paket box saat ini {{ $summary['total_boxes'] }} box. Tambahkan {{ $minBoxOrder - $summary['total_boxes'] }} box lagi (boleh campur Paket A - C) sebelum memilih tanggal pengiriman.
+                            </div>
+                        @elseif($summary['total_boxes'] > $maxDailyBoxes)
+                            <div class="rounded-lg border border-red-300 bg-red-50 p-3 text-xs font-bold text-red-900">
+                                Total {{ $summary['total_boxes'] }} box melebihi kapasitas maksimal {{ number_format($maxDailyBoxes, 0, ',', '.') }} box per hari. Kurangi jumlah box terlebih dahulu.
                             </div>
                         @endif
 
-                        <a href="{{ route('checkout.index') }}" class="btn-forest w-full">
-                            <span>Lanjut ke Form Pemesanan</span>
-                            <x-icon name="arrow-right" class="h-4 w-4" />
-                        </a>
+                        @if($cartReadyForSchedule)
+                            <div class="space-y-2.5">
+                                <a href="{{ route('checkout.schedule') }}" class="btn-forest w-full justify-center">
+                                    <span>Lanjut ke Tanggal &amp; Waktu</span>
+                                    <x-icon name="arrow-right" class="h-4 w-4" />
+                                </a>
+                                <a href="{{ route('checkout.index') }}" class="btn-neutral w-full justify-center text-xs">
+                                    <span>Ubah atau Tambah Menu</span>
+                                </a>
+                            </div>
+                        @else
+                            <a href="{{ route('checkout.index') }}" class="btn-forest w-full justify-center">
+                                <span>Sesuaikan Menu Pesanan</span>
+                                <x-icon name="arrow-right" class="h-4 w-4" />
+                            </a>
+                        @endif
                     </div>
                 </div>
             </div>

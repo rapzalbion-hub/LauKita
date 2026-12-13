@@ -1,5 +1,11 @@
-<x-dashboard-layout title="Pengaturan Aplikasi" subtitle="Konfigurasi nama katering, rekening pembayaran, ongkir Bojonegoro, kapasitas 300 box, batas pemesanan H-3/H-7, dan kebijakan pembatalan.">
-    <form method="POST" action="{{ route('owner.settings.update') }}" class="space-y-6">
+<x-dashboard-layout title="Pengaturan Aplikasi" subtitle="Konfigurasi nama katering, rekening pembayaran, gambar QRIS, ongkir Bojonegoro, kapasitas 300 box, batas pemesanan H-3/H-7, dan kebijakan pembatalan.">
+    @php
+        $qrisImagePath = \App\Models\Setting::getValue('qris_image_path');
+        $qrisImageUrl = $qrisImagePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($qrisImagePath)
+            ? \Illuminate\Support\Facades\Storage::disk('public')->url($qrisImagePath)
+            : null;
+    @endphp
+    <form method="POST" action="{{ route('owner.settings.update') }}" enctype="multipart/form-data" class="space-y-6">
         @csrf
         @method('PUT')
 
@@ -25,7 +31,7 @@
                     </div>
                     <div>
                         <label for="business_email" class="block text-xs font-bold text-slate-700 mb-1">Email</label>
-                        <input type="email" id="business_email" name="business_email" value="{{ \App\Models\Setting::getValue('business_email', 'halo@ayamqucatering.id') }}" class="input-catering">
+                        <input type="email" id="business_email" name="business_email" value="{{ \App\Models\Setting::getValue('business_email', 'halo@laukitacatering.id') }}" class="input-catering">
                     </div>
                 </div>
 
@@ -52,6 +58,34 @@
                 <div>
                     <label for="qris_merchant_name" class="block text-xs font-bold text-slate-700 mb-1">Informasi Merchant QRIS</label>
                     <input type="text" id="qris_merchant_name" name="qris_merchant_name" value="{{ \App\Models\Setting::getValue('qris_merchant_name') }}" class="input-catering">
+                </div>
+
+                <div class="rounded-xl border border-slate-200 bg-cream-50 p-4 space-y-3">
+                    <div>
+                        <label for="qris_image" class="block text-xs font-bold text-slate-800 mb-1">Gambar Kode QRIS Resmi (Opsional)</label>
+                        <p class="text-[11px] text-slate-600 mb-2">Ditampilkan ke pelanggan saat memilih metode QRIS pada halaman pembayaran (JPG, PNG, WEBP maks. 2 MB).</p>
+                        <input type="file"
+                               id="qris_image"
+                               name="qris_image"
+                               accept=".jpg,.jpeg,.png,.webp"
+                               class="block w-full text-xs text-slate-800 file:mr-3 file:min-h-10 file:rounded-lg file:border-0 file:bg-forest-700 file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-white hover:file:bg-forest-800">
+                        @error('qris_image')
+                            <p class="mt-1 text-xs font-semibold text-red-700">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    @if($qrisImageUrl)
+                        <div class="flex flex-wrap items-center gap-4 border-t border-slate-200 pt-3">
+                            <img src="{{ $qrisImageUrl }}" alt="Kode QRIS Resmi LauKita Catering" width="120" height="120" class="h-28 w-28 rounded-lg border border-slate-200 bg-white object-contain p-1">
+                            <div class="space-y-2">
+                                <p class="text-xs font-semibold text-emerald-800">Gambar QRIS aktif dan tampil di halaman pembayaran.</p>
+                                <label class="inline-flex min-h-9 items-center gap-2 text-xs font-semibold text-red-800">
+                                    <input type="checkbox" name="remove_qris_image" value="1" class="h-4 w-4 rounded border-slate-300 text-red-700 focus:ring-red-700">
+                                    <span>Hapus gambar QRIS saat simpan</span>
+                                </label>
+                            </div>
+                        </div>
+                    @endif
                 </div>
 
                 <div class="grid grid-cols-2 gap-3">
@@ -96,19 +130,9 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
-                    <div>
-                        <label for="lead_time_small_order_days" class="block text-xs font-bold text-slate-700 mb-1">Lead Time &lt;100 Box (H-)</label>
-                        <input type="number" id="lead_time_small_order_days" name="lead_time_small_order_days" value="{{ \App\Models\Setting::getValue('lead_time_small_order_days', 3) }}" class="input-catering font-bold tabular-nums">
-                    </div>
-                    <div>
-                        <label for="lead_time_large_order_threshold" class="block text-xs font-bold text-slate-700 mb-1">Ambang Order Besar (Box)</label>
-                        <input type="number" id="lead_time_large_order_threshold" name="lead_time_large_order_threshold" value="{{ \App\Models\Setting::getValue('lead_time_large_order_threshold', 100) }}" class="input-catering font-bold tabular-nums">
-                    </div>
-                    <div>
-                        <label for="lead_time_large_order_days" class="block text-xs font-bold text-slate-700 mb-1">Lead Time &ge;100 Box (H-)</label>
-                        <input type="number" id="lead_time_large_order_days" name="lead_time_large_order_days" value="{{ \App\Models\Setting::getValue('lead_time_large_order_days', 7) }}" class="input-catering font-bold tabular-nums">
-                    </div>
+                <div class="rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm text-slate-800">
+                    <p class="font-bold">Batas waktu pemesanan tetap</p>
+                    <p class="mt-1">1-100 box: minimal H-3. 101-300 box: minimal H-7.</p>
                 </div>
             </div>
 

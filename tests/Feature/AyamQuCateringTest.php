@@ -147,47 +147,47 @@ class AyamQuCateringTest extends TestCase
     }
 
     // 2. LEAD TIME TESTS
-    public function test_lead_time_h3_for_99_boxes_and_h7_for_100_boxes(): void
+    public function test_lead_time_h3_for_100_boxes_and_h7_for_101_boxes(): void
     {
         $paketA = Product::where('code', 'PKT-A')->firstOrFail();
         $now = Carbon::parse('2026-11-30', 'Asia/Jakarta');
 
-        // 99 boxes at H-2 -> Rejected
+        // 100 boxes at H-2 -> Rejected
         try {
             $this->orderService->createOrder(
-                $this->makeOrderPayload([['product_id' => $paketA->id, 'quantity' => 99]], $now->copy()->addDays(2)->toDateString()),
+                $this->makeOrderPayload([['product_id' => $paketA->id, 'quantity' => 100]], $now->copy()->addDays(2)->toDateString()),
                 $now
             );
-            $this->fail('Expected ValidationException for 99 boxes at H-2.');
+            $this->fail('Expected ValidationException for 100 boxes at H-2.');
         } catch (ValidationException $e) {
             $this->assertArrayHasKey('delivery_date', $e->errors());
         }
 
-        // 99 boxes at H-3 -> Accepted
-        $o99 = $this->orderService->createOrder(
-            $this->makeOrderPayload([['product_id' => $paketA->id, 'quantity' => 99]], $now->copy()->addDays(3)->toDateString()),
-            $now
-        );
-        $this->assertEquals(99, $o99->total_boxes);
-
-        // 100 boxes at H-6 -> Rejected with exact message rule
-        try {
-            $this->orderService->createOrder(
-                $this->makeOrderPayload([['product_id' => $paketA->id, 'quantity' => 100]], $now->copy()->addDays(6)->toDateString()),
-                $now
-            );
-            $this->fail('Expected ValidationException for 100 boxes at H-6.');
-        } catch (ValidationException $e) {
-            $this->assertArrayHasKey('delivery_date', $e->errors());
-            $this->assertStringContainsString('100 box atau lebih wajib dilakukan minimal 7 hari', $e->errors()['delivery_date'][0]);
-        }
-
-        // 100 boxes at H-7 -> Accepted
+        // 100 boxes at H-3 -> Accepted
         $o100 = $this->orderService->createOrder(
-            $this->makeOrderPayload([['product_id' => $paketA->id, 'quantity' => 100]], $now->copy()->addDays(7)->toDateString()),
+            $this->makeOrderPayload([['product_id' => $paketA->id, 'quantity' => 100]], $now->copy()->addDays(3)->toDateString()),
             $now
         );
         $this->assertEquals(100, $o100->total_boxes);
+
+        // 101 boxes at H-6 -> Rejected with exact message rule
+        try {
+            $this->orderService->createOrder(
+                $this->makeOrderPayload([['product_id' => $paketA->id, 'quantity' => 101]], $now->copy()->addDays(6)->toDateString()),
+                $now
+            );
+            $this->fail('Expected ValidationException for 101 boxes at H-6.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('delivery_date', $e->errors());
+            $this->assertStringContainsString('101 box atau lebih wajib dilakukan minimal H-7', $e->errors()['delivery_date'][0]);
+        }
+
+        // 101 boxes at H-7 -> Accepted
+        $o101 = $this->orderService->createOrder(
+            $this->makeOrderPayload([['product_id' => $paketA->id, 'quantity' => 101]], $now->copy()->addDays(7)->toDateString()),
+            $now
+        );
+        $this->assertEquals(101, $o101->total_boxes);
     }
 
     // 3. PAKET & RESEP TESTS
@@ -471,7 +471,7 @@ class AyamQuCateringTest extends TestCase
         ])->assertRedirect(route('cart.index'));
 
         $this->get(route('cart.index'))->assertOk()->assertSee('Paket A');
-        $this->get(route('checkout.index'))->assertOk()->assertSee('1. Pilih Produk');
+        $this->get(route('checkout.index'))->assertOk()->assertSee('1. Pilih Menu Katering');
 
         $deliveryDate = Carbon::now('Asia/Jakarta')->addDays(5)->toDateString();
         $this->getJson(route('checkout.capacity', ['date' => $deliveryDate]))
@@ -654,7 +654,7 @@ class AyamQuCateringTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('overscroll-none', false)
-            ->assertSee('fixed top-0 left-0 right-0', false);
+            ->assertSee('fixed inset-x-0 top-0', false);
 
         $this->actingAs($employee)
             ->get(route('employee.dashboard'))

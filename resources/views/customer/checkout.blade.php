@@ -36,6 +36,11 @@
         'unit' => $p->unit,
         'counts_box' => (bool) $p->counts_toward_box_capacity,
     ])->values();
+
+    $leadTimeThreshold = 101;
+    $maxDailyBoxes = (int) \App\Models\Setting::getValue('max_daily_box_capacity', 300);
+    $smallOrderLeadDays = 3;
+    $largeOrderLeadDays = 7;
 @endphp
 
 <x-customer-layout title="Form Pemesanan (Checkout)">
@@ -101,7 +106,7 @@
                 return this.totalAmount() - this.dpAmount();
             },
             requiredLeadDays() {
-                return this.totalBoxes() >= 100 ? 7 : 3;
+                return this.totalBoxes() >= 101 ? 7 : 3;
             },
             leadDaysDiff() {
                 if (!this.deliveryDate || !this.todayDate) return -1;
@@ -225,6 +230,43 @@
                 </div>
             </div>
 
+            <aside aria-labelledby="order-terms-heading" class="mb-6 overflow-hidden rounded-xl border border-[#EADCCB] border-l-4 border-l-[#D35400] bg-[#FFF5E8] px-4 py-4 text-[#402719] shadow-sm sm:px-5 sm:py-5">
+                <div class="grid gap-4 sm:grid-cols-[1fr_auto_1.2fr] sm:items-center sm:gap-5">
+                    <div>
+                        <div class="flex items-center gap-2.5">
+                            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#D35400] text-base font-bold leading-none text-white shadow-sm" aria-hidden="true">i</span>
+                            <h2 id="order-terms-heading" class="text-base font-extrabold tracking-tight sm:text-lg">Ketentuan Pemesanan</h2>
+                        </div>
+                        <div class="mt-3 space-y-2 pl-9 text-sm font-semibold">
+                            <p class="flex items-center gap-2">
+                                <span class="min-w-[112px] rounded-md border border-[#C7DDBB] bg-[#E5F0DD] px-3 py-1.5 text-center text-xs font-bold text-[#31552A]">
+                                    1-{{ number_format(max(0, $leadTimeThreshold - 1), 0, ',', '.') }} box
+                                </span>
+                                <span>: Minimal H-{{ $smallOrderLeadDays }}</span>
+                            </p>
+                            <p class="flex items-center gap-2">
+                                <span class="min-w-[112px] rounded-md border border-[#C7DDF2] bg-[#E4F0FC] px-3 py-1.5 text-center text-xs font-bold text-[#24496C]">
+                                    {{ number_format($leadTimeThreshold, 0, ',', '.') }}-{{ number_format($maxDailyBoxes, 0, ',', '.') }} box
+                                </span>
+                                <span>: Minimal H-{{ $largeOrderLeadDays }}</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="hidden h-16 border-l border-[#E6B98F] sm:block" aria-hidden="true"></div>
+
+                    <div class="flex items-start gap-3 rounded-lg border border-[#F0DDC8] bg-white/75 p-3.5 sm:p-4">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-[#FCE2C5] text-[#C6530B]">
+                            <x-icon name="package" class="h-7 w-7" />
+                        </span>
+                        <div>
+                            <p class="text-sm font-extrabold sm:text-base">Kapasitas maksimal {{ number_format($maxDailyBoxes, 0, ',', '.') }} box per hari.</p>
+                            <p class="mt-1 text-sm leading-relaxed text-[#604333]">Pesanan mengikuti ketersediaan kapasitas produksi pada tanggal pengiriman yang dipilih.</p>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
             <form method="POST" action="{{ route('checkout.store') }}" class="space-y-7">
                 @csrf
 
@@ -306,7 +348,7 @@
                 <section aria-labelledby="step-2-heading" class="border-t border-slate-200 pt-6">
                     <h2 id="step-2-heading" class="scroll-mt-40 text-lg font-extrabold text-slate-900">2. Tanggal Pengiriman</h2>
                     <p class="mt-1 text-xs text-slate-600">
-                        Aturan batas waktu: Pesanan &lt; 100 box wajib minimal <strong>H-3</strong>. Pesanan &ge; 100 box wajib minimal <strong>H-7</strong>.
+                        Aturan batas waktu: Pesanan 1-100 box wajib minimal <strong>H-3</strong>. Pesanan 101-{{ number_format($maxDailyBoxes, 0, ',', '.') }} box wajib minimal <strong>H-7</strong>.
                     </p>
 
                     <div class="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">

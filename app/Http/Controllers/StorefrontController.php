@@ -221,7 +221,7 @@ class StorefrontController extends Controller
 
         $summary = $this->buildSessionCartSummary($cart);
         $totalBoxes = (int) ($summary['total_boxes'] ?? 0);
-        $defaultLeadDays = $totalBoxes >= 100 ? 7 : 3;
+        $defaultLeadDays = $totalBoxes >= 101 ? 7 : 3;
         $selectedDate = $request->query('date', Carbon::now('Asia/Jakarta')->addDays($defaultLeadDays + 1)->toDateString());
         $capacityInfo = $this->orderService->getAvailableCapacityForDate($selectedDate);
         $deliveryAreas = DeliveryArea::where('is_active', true)->orderBy('name')->get();

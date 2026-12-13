@@ -69,6 +69,39 @@
                     </div>
                 </div>
 
+                @php
+                    $latestOrderPayment = $order->payments->sortByDesc('id')->first();
+                    $latestRejectedPayment = $latestOrderPayment && $latestOrderPayment->verification_status === 'rejected'
+                        ? $latestOrderPayment
+                        : null;
+                @endphp
+
+                @if($latestRejectedPayment && !in_array($order->status, ['dibatalkan', 'ditolak', 'selesai'], true))
+                    <div class="mt-5 rounded-xl border border-[#FECACA] bg-[#FEF2F2] p-4 text-sm text-[#7F1D1D]" role="alert">
+                        <div class="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                            <div class="flex items-start gap-2.5">
+                                <x-icon name="alert" class="mt-0.5 h-5 w-5 shrink-0 text-[#B91C1C]" />
+                                <div class="min-w-0">
+                                    <p class="font-extrabold">Bukti Pembayaran Ditolak</p>
+                                    <p class="mt-1 text-xs font-semibold">
+                                        Alasan: {{ $latestRejectedPayment->notes ?: 'Bukti pembayaran tidak valid, silakan unggah ulang bukti yang jelas.' }}
+                                    </p>
+                                    @if($latestRejectedPayment->verified_at)
+                                        <p class="mt-1 text-[11px] text-[#991B1B] tabular-nums">
+                                            Diperiksa pada {{ $latestRejectedPayment->verified_at->translatedFormat('d M Y, H:i') }} WIB ({{ $latestRejectedPayment->payment_number }})
+                                        </p>
+                                    @endif
+                                </div>
+                            </div>
+                            @if($order->remaining_amount > 0)
+                                <a href="{{ route('payment.show', $order->order_number) }}" class="btn-forest shrink-0 justify-center px-4 py-2 text-xs font-bold">
+                                    Unggah Ulang Bukti
+                                </a>
+                            @endif
+                        </div>
+                    </div>
+                @endif
+
                 @if($order->status === 'dibatalkan')
                     <div class="mt-5 rounded-xl border border-red-300 bg-red-50 p-4 text-sm text-red-950">
                         <p class="font-extrabold">Pesanan Dibatalkan</p>

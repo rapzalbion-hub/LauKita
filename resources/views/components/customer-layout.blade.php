@@ -172,8 +172,8 @@
                     <ul class="mt-3 space-y-2 text-sm text-emerald-50">
                         <li>Minimum order Nasi Box (Paket A, B, C): Total 20 box (boleh dicampur)</li>
                         <li>Kapasitas produksi harian: Maksimum 300 box / hari</li>
-                        <li>Pemesanan &lt; 100 box: Minimal H-3 sebelum pengiriman</li>
-                        <li>Pemesanan &ge; 100 box: Minimal H-7 sebelum pengiriman</li>
+                        <li>Pemesanan 1-100 box: Minimal H-3 sebelum pengiriman</li>
+                        <li>Pemesanan 101-300 box: Minimal H-7 sebelum pengiriman</li>
                         <li>Pembayaran DP 50% &amp; Gratis Ongkir Bojonegoro (&ge; 50 box)</li>
                     </ul>
                 </div>

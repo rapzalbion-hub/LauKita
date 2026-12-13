@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\OrderQualityCheck;
 use App\Models\OrderStatusHistory;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductionSchedule;
 use App\Models\ProductionTask;
@@ -18,10 +19,56 @@ use App\Notifications\CateringDatabaseNotification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class OrderService
 {
+    private const LARGE_ORDER_MIN_BOXES = 101;
+
+    public const DELIVERY_TIME_SLOTS = [
+        'Pagi' => ['07:00', '08:00', '09:00', '10:00', '11:00'],
+        'Siang' => ['12:00', '13:00', '14:00', '15:00'],
+        'Sore' => ['16:00', '17:00', '18:00'],
+    ];
+
+    public const BOJONEGORO_DISTRICTS = [
+        'Balen',
+        'Baureno',
+        'Bojonegoro',
+        'Bubulan',
+        'Dander',
+        'Gayam',
+        'Gondang',
+        'Kalitidu',
+        'Kanor',
+        'Kapas',
+        'Kasiman',
+        'Kedewan',
+        'Kedungadem',
+        'Kepohbaru',
+        'Malo',
+        'Margomulyo',
+        'Ngambon',
+        'Ngasem',
+        'Ngraho',
+        'Padangan',
+        'Purwosari',
+        'Sekar',
+        'Sugihwaras',
+        'Sukosewu',
+        'Sumberrejo',
+        'Tambakrejo',
+        'Temayang',
+        'Trucuk',
+    ];
+
+    public const SUPPORTED_PAYMENT_METHODS = [
+        'transfer_bank' => 'Transfer Bank Manual',
+        'qris' => 'QRIS',
+        'tunai' => 'Tunai di Dapur Katering',
+    ];
+
     public function __construct(
         protected HppCalculationService $hppService
     ) {}
@@ -182,30 +229,150 @@ class OrderService
         $deliveryDate = Carbon::parse($deliveryDateStr, 'Asia/Jakarta')->startOfDay();
         $diffDays = $today->diffInDays($deliveryDate, false);
 
-        $thresholdBoxes = (int) Setting::getValue('lead_time_large_order_threshold', 100);
-        $smallOrderLeadDays = (int) Setting::getValue('lead_time_small_order_days', 3);
-        $largeOrderLeadDays = (int) Setting::getValue('lead_time_large_order_days', 7);
+        $thresholdBoxes = self::LARGE_ORDER_MIN_BOXES;
+        $smallOrderLeadDays = 3;
+        $largeOrderLeadDays = 7;
 
         if ($totalBoxes >= $thresholdBoxes) {
             if ($diffDays < $largeOrderLeadDays) {
                 throw ValidationException::withMessages([
-                    'delivery_date' => "Pesanan dengan jumlah {$thresholdBoxes} box atau lebih wajib dilakukan minimal {$largeOrderLeadDays} hari sebelum tanggal pengiriman.",
+                    'delivery_date' => "Pesanan dengan jumlah {$thresholdBoxes} box atau lebih wajib dilakukan minimal H-{$largeOrderLeadDays} sebelum tanggal pengiriman.",
                 ]);
             }
         } else {
             if ($diffDays < $smallOrderLeadDays) {
                 throw ValidationException::withMessages([
-                    'delivery_date' => "Pesanan kurang dari {$thresholdBoxes} box wajib dilakukan minimal {$smallOrderLeadDays} hari sebelum tanggal pengiriman.",
+                    'delivery_date' => "Pesanan maksimal 100 box wajib dilakukan minimal H-{$smallOrderLeadDays} sebelum tanggal pengiriman.",
                 ]);
             }
         }
     }
 
+    public function getRequiredLeadDays(int $totalBoxes): int
+    {
+        return $totalBoxes >= self::LARGE_ORDER_MIN_BOXES ? 7 : 3;
+    }
+
+    public function getAllDeliveryTimeSlotValues(): array
+    {
+        return collect(self::DELIVERY_TIME_SLOTS)->flatten()->values()->all();
+    }
+
+    public function getCalendarAvailabilityForMonth(
+        string $yearMonth,
+        int $requestedBoxes = 0,
+        int $requestedTumpeng = 0,
+        ?Carbon $now = null
+    ): array {
+        $today = ($now ? $now->copy() : Carbon::now('Asia/Jakarta'))->startOfDay();
+
+        try {
+            $monthStart = Carbon::createFromFormat('Y-m', $yearMonth, 'Asia/Jakarta')->startOfMonth();
+        } catch (\Throwable) {
+            $monthStart = $today->copy()->startOfMonth();
+        }
+
+        $monthEnd = $monthStart->copy()->endOfMonth();
+        $defaultMaxBoxes = (int) Setting::getValue('max_daily_box_capacity', 300);
+        $defaultMaxTumpeng = (int) Setting::getValue('max_daily_tumpeng_capacity', 10);
+        $requiredLeadDays = $this->getRequiredLeadDays($requestedBoxes);
+
+        $schedules = ProductionSchedule::whereBetween('production_date', [
+            $monthStart->toDateString(),
+            $monthEnd->toDateString(),
+        ])->get()->keyBy(fn ($s) => $s->production_date->toDateString());
+
+        $orders = Order::whereBetween('delivery_date', [
+            $monthStart->toDateString(),
+            $monthEnd->toDateString(),
+        ])
+            ->whereNotIn('status', ['dibatalkan', 'ditolak'])
+            ->get(['delivery_date', 'total_boxes', 'total_tumpeng']);
+
+        $bookedByDate = [];
+        foreach ($orders as $order) {
+            $key = $order->delivery_date->toDateString();
+            if (! isset($bookedByDate[$key])) {
+                $bookedByDate[$key] = ['boxes' => 0, 'tumpeng' => 0];
+            }
+            $bookedByDate[$key]['boxes'] += (int) $order->total_boxes;
+            $bookedByDate[$key]['tumpeng'] += (int) $order->total_tumpeng;
+        }
+
+        $days = [];
+        $cursor = $monthStart->copy();
+        while ($cursor->lte($monthEnd)) {
+            $dateStr = $cursor->toDateString();
+            $diffDays = (int) $today->diffInDays($cursor, false);
+            $schedule = $schedules->get($dateStr);
+
+            $maxBoxes = (int) ($schedule?->max_box_capacity ?: $defaultMaxBoxes);
+            $maxTumpeng = (int) ($schedule?->max_tumpeng_capacity ?: $defaultMaxTumpeng);
+            $bookedBoxes = $bookedByDate[$dateStr]['boxes'] ?? 0;
+            $bookedTumpeng = $bookedByDate[$dateStr]['tumpeng'] ?? 0;
+            $remainingBoxes = max(0, $maxBoxes - $bookedBoxes);
+            $remainingTumpeng = max(0, $maxTumpeng - $bookedTumpeng);
+
+            $meetsLeadTime = $diffDays >= $requiredLeadDays;
+            $fitsBoxes = $requestedBoxes <= $remainingBoxes;
+            $fitsTumpeng = $requestedTumpeng <= $remainingTumpeng;
+            $isFull = ($requestedBoxes > 0 && ! $fitsBoxes)
+                || ($requestedTumpeng > 0 && ! $fitsTumpeng)
+                || $remainingBoxes === 0;
+
+            $selectable = $meetsLeadTime && $fitsBoxes && $fitsTumpeng;
+            $reason = null;
+            if ($diffDays < 0) {
+                $reason = 'Tanggal sudah lewat';
+            } elseif (! $meetsLeadTime) {
+                $reason = "Minimal H-{$requiredLeadDays}";
+            } elseif (! $fitsBoxes) {
+                $reason = $remainingBoxes === 0
+                    ? 'Kapasitas penuh'
+                    : "Sisa {$remainingBoxes} box (butuh {$requestedBoxes} box)";
+            } elseif (! $fitsTumpeng) {
+                $reason = 'Kapasitas tumpeng penuh';
+            }
+
+            $days[] = [
+                'date' => $dateStr,
+                'day' => $cursor->day,
+                'weekday' => $cursor->dayOfWeek,
+                'max_boxes' => $maxBoxes,
+                'booked_boxes' => $bookedBoxes,
+                'remaining_boxes' => $remainingBoxes,
+                'max_tumpeng' => $maxTumpeng,
+                'booked_tumpeng' => $bookedTumpeng,
+                'remaining_tumpeng' => $remainingTumpeng,
+                'meets_lead_time' => $meetsLeadTime,
+                'is_full' => $isFull,
+                'selectable' => $selectable,
+                'reason' => $reason,
+            ];
+
+            $cursor->addDay();
+        }
+
+        return [
+            'month' => $monthStart->format('Y-m'),
+            'month_label' => $monthStart->translatedFormat('F Y'),
+            'first_weekday' => $monthStart->dayOfWeek,
+            'today' => $today->toDateString(),
+            'earliest_date' => $today->copy()->addDays($requiredLeadDays)->toDateString(),
+            'required_lead_days' => $requiredLeadDays,
+            'requested_boxes' => $requestedBoxes,
+            'requested_tumpeng' => $requestedTumpeng,
+            'max_daily_boxes' => $defaultMaxBoxes,
+            'days' => $days,
+        ];
+    }
+
     public function getAvailableCapacityForDate(string $deliveryDateStr): array
     {
         $date = Carbon::parse($deliveryDateStr)->toDateString();
-        $maxBoxes = (int) Setting::getValue('max_daily_box_capacity', 300);
-        $maxTumpeng = (int) Setting::getValue('max_daily_tumpeng_capacity', 10);
+        $schedule = ProductionSchedule::whereDate('production_date', $date)->first();
+        $maxBoxes = (int) ($schedule?->max_box_capacity ?: Setting::getValue('max_daily_box_capacity', 300));
+        $maxTumpeng = (int) ($schedule?->max_tumpeng_capacity ?: Setting::getValue('max_daily_tumpeng_capacity', 10));
 
         $bookedBoxes = (int) Order::whereDate('delivery_date', $date)
             ->whereNotIn('status', ['dibatalkan', 'ditolak'])
@@ -306,8 +473,12 @@ class OrderService
                 ]
             );
 
-            $area = DeliveryArea::where('name', $payload['delivery_area_name'] ?? 'Bojonegoro')->first();
+            $area = DeliveryArea::where('name', $payload['delivery_area_name'] ?? 'Bojonegoro')->first()
+                ?? DeliveryArea::where('is_active', true)->first();
             $orderNumber = $this->generateUniqueOrderNumber($deliveryDate);
+
+            $initialPayment = $payload['initial_payment'] ?? null;
+            $hasInitialProof = is_array($initialPayment) && filled($initialPayment['proof_path'] ?? null);
 
             $order = Order::create([
                 'order_number' => $orderNumber,
@@ -333,7 +504,7 @@ class OrderService
                 'remaining_amount' => $summary['total_amount'],
                 'total_hpp_snapshot' => $summary['total_hpp_snapshot'],
                 'status' => 'menunggu_dp',
-                'payment_status' => 'belum_bayar',
+                'payment_status' => $hasInitialProof ? 'dp_menunggu_verifikasi' : 'belum_bayar',
                 'notes' => $payload['notes'] ?? null,
             ]);
 
@@ -379,10 +550,33 @@ class OrderService
             OrderStatusHistory::create([
                 'order_id' => $order->id,
                 'status' => 'menunggu_dp',
-                'label' => 'Menunggu pembayaran DP 50%',
-                'notes' => 'Menunggu pelanggan mengunggah bukti pembayaran DP.',
+                'label' => $hasInitialProof ? 'Bukti pembayaran DP diunggah' : 'Menunggu pembayaran DP 50%',
+                'notes' => $hasInitialProof
+                    ? 'Bukti pembayaran DP sebesar Rp'.number_format((float) $order->dp_amount, 0, ',', '.').' diunggah saat checkout dan menunggu verifikasi.'
+                    : 'Menunggu pelanggan mengunggah bukti pembayaran DP.',
                 'changed_by' => $order->user_id,
             ]);
+
+            if ($hasInitialProof) {
+                $payment = Payment::create([
+                    'payment_number' => 'PAY-'.now()->format('YmdHis').'-'.strtoupper(Str::random(4)),
+                    'order_id' => $order->id,
+                    'transaction_date' => now(),
+                    'amount' => $order->dp_amount,
+                    'transaction_type' => 'dp',
+                    'payment_method' => $initialPayment['payment_method'] ?? 'transfer_bank',
+                    'sender_bank' => $initialPayment['sender_bank'] ?? null,
+                    'proof_path' => $initialPayment['proof_path'],
+                    'verification_status' => 'pending',
+                    'notes' => $initialPayment['notes'] ?? null,
+                ]);
+
+                AuditLog::record(
+                    'payment.submitted',
+                    "Transaksi pembayaran {$payment->payment_number} (dp) dicatat saat checkout untuk pesanan {$order->order_number}",
+                    $payment
+                );
+            }
 
             AuditLog::record(
                 'order.created',
@@ -393,19 +587,19 @@ class OrderService
             $owners = User::where('role', 'owner')->get();
             if ($owners->isNotEmpty()) {
                 Notification::send($owners, new CateringDatabaseNotification(
-                    'Pesanan Baru Masuk',
+                    $hasInitialProof ? 'Pesanan Baru & Bukti DP Masuk' : 'Pesanan Baru Masuk',
                     "Pesanan {$order->order_number} dari {$order->customer_name} untuk tanggal {$deliveryDate}.",
-                    'pesanan_baru',
+                    $hasInitialProof ? 'pembayaran_masuk' : 'pesanan_baru',
                     "/owner/orders/{$order->id}"
                 ));
             }
             $orderAdmins = User::where('role', 'karyawan')->where('employee_type', 'admin_pesanan')->where('is_active', true)->get();
             if ($orderAdmins->isNotEmpty()) {
                 Notification::send($orderAdmins, new CateringDatabaseNotification(
-                    'Pesanan Baru Perlu Diperiksa',
+                    $hasInitialProof ? 'Pesanan & Bukti DP Perlu Diperiksa' : 'Pesanan Baru Perlu Diperiksa',
                     "Pesanan {$order->order_number} dari {$order->customer_name} menunggu pemeriksaan Admin Pesanan.",
-                    'pesanan_masuk',
-                    '/employee/admin/orders'
+                    $hasInitialProof ? 'pembayaran_masuk' : 'pesanan_masuk',
+                    $hasInitialProof ? "/employee/admin/orders/{$order->id}" : '/employee/admin/orders'
                 ));
             }
             if ($order->user) {
