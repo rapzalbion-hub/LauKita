@@ -179,9 +179,13 @@ Route::middleware(['auth', 'employee_type:pengiriman'])->prefix('employee')->nam
 
 Route::middleware(['auth', 'employee_type:admin_pesanan'])->prefix('employee/admin')->name('employee.admin.')->group(function () {
     Route::get('/orders', [EmployeeOrderController::class, 'index'])->name('orders.index');
+    Route::get('/orders/create', [EmployeeOrderController::class, 'create'])->name('orders.create');
+    Route::post('/orders', [EmployeeOrderController::class, 'store'])->name('orders.store');
+    Route::get('/capacity', [EmployeeOrderController::class, 'capacity'])->name('capacity.index');
     Route::get('/orders/{order}', [EmployeeOrderController::class, 'show'])->name('orders.show');
     Route::post('/orders/{order}/confirm', [EmployeeOrderController::class, 'confirm'])->name('orders.confirm');
     Route::post('/orders/{order}/reject', [EmployeeOrderController::class, 'reject'])->name('orders.reject');
+    Route::post('/orders/{order}/payments', [EmployeeOrderController::class, 'recordPayment'])->name('orders.payments.store');
     Route::get('/orders/{order}/invoice', [EmployeeOrderController::class, 'invoice'])->name('orders.invoice');
     Route::post('/payments/{payment}/verify', [EmployeeOrderController::class, 'verifyPayment'])->name('payments.verify');
 });

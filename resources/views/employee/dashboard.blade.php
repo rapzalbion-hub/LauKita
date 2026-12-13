@@ -123,7 +123,7 @@
 
     <!-- Filter Kategori Tugas -->
     <div class="mt-5 flex flex-wrap items-center gap-2">
-        @foreach(['semua' => 'Semua Tugas', 'belanja_bahan' => 'Belanja Bahan', 'pencatatan_pembelian' => 'Input Nota', 'persiapan_bahan' => 'Persiapan Bahan', 'packing_pesanan' => 'Packing', 'pengiriman' => 'Pengiriman'] as $tKey => $tLabel)
+        @foreach(($visibleTaskTypes ?? ['semua' => 'Semua Tugas']) as $tKey => $tLabel)
             <a href="{{ route('employee.dashboard', ['type' => $tKey, 'date' => $date]) }}"
                class="inline-flex items-center rounded-full px-4 py-1.5 text-xs font-bold min-h-[44px] {{ $filterType === $tKey ? 'bg-forest-700 text-white' : 'bg-white text-slate-700 border border-slate-300 hover:bg-forest-50' }}">
                 {{ $tLabel }}
@@ -131,9 +131,12 @@
         @endforeach
     </div>
 
+    @php
+        $showPurchaseForm = auth()->user()->isOwner() || auth()->user()->isEmployeeType('pengadaan');
+    @endphp
     <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12">
         <!-- Checklist Tugas Harian sesuai Prototype Dashboard Karyawan -->
-        <div class="lg:col-span-7 space-y-4">
+        <div class="{{ $showPurchaseForm ? 'lg:col-span-7' : 'lg:col-span-12' }} space-y-4">
             <div class="card-surface p-6">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -267,7 +270,7 @@
                                                 <ul class="mt-1 flex flex-wrap gap-2">
                                                     @foreach($task->attachments as $attachment)
                                                         <li>
-                                                            <a href="{{ \Illuminate\Support\Facades\Storage::url($attachment->file_path) }}" target="_blank" rel="noopener" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-forest-200 bg-white px-3 text-xs font-semibold text-forest-800 underline-offset-2 hover:underline">
+                                                            <a href="{{ \Illuminate\Support\Facades\Storage::url($attachment->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-forest-200 bg-white px-3 text-xs font-semibold text-forest-800 underline-offset-2 hover:underline">
                                                                 <x-icon name="receipt" class="h-4 w-4" />
                                                                 {{ $attachment->file_name ?: 'Lihat bukti' }}
                                                             </a>
@@ -282,12 +285,19 @@
                                     </div>
                                 </div>
 
-                                <button type="button" @click="openDetail = !openDetail" class="btn-neutral px-2.5 py-1 text-xs">
-                                    Catatan / Bukti
-                                </button>
+                                @if($task->task_type === 'packing_pesanan' && auth()->user()->isEmployeeType('packing_qc'))
+                                    <a href="{{ route('employee.quality-control.index') }}" class="btn-forest min-h-10 shrink-0 px-3 py-1.5 text-xs">
+                                        Buka Packing &amp; QC
+                                    </a>
+                                @else
+                                    <button type="button" @click="openDetail = !openDetail" class="btn-neutral min-h-10 shrink-0 px-2.5 py-1 text-xs">
+                                        Catatan / Bukti
+                                    </button>
+                                @endif
                             </div>
 
                             <!-- Form Catatan & Upload Bukti Tugas -->
+                            @if(! ($task->task_type === 'packing_pesanan' && auth()->user()->isEmployeeType('packing_qc')))
                             <form x-show="openDetail"
                                   style="display: none;"
                                   method="POST"
@@ -321,6 +331,7 @@
                                 </div>
                                 <button type="submit" class="btn-forest py-1.5 px-4 text-xs">Simpan Progres Tugas</button>
                             </form>
+                            @endif
                         </div>
                     @empty
                         <div class="py-8 text-center">
@@ -348,67 +359,151 @@
             </div>
         </div>
 
-        @if(auth()->user()->isOwner() || auth()->user()->isEmployeeType('pengadaan'))
+        @if($showPurchaseForm)
         <!-- Form Pencatatan Nota Pembelian Bahan oleh Karyawan -->
+        @php
+            $assignedByIngredient = ($assignedChecklists ?? collect())->keyBy('ingredient_id');
+            $firstIngredient = $ingredients->first();
+            $defaultFirstQty = $firstIngredient && $assignedByIngredient->has($firstIngredient->id)
+                ? (float) $assignedByIngredient->get($firstIngredient->id)->shortage_quantity
+                : '';
+            $ingredientMeta = $ingredients->mapWithKeys(function ($ing) use ($assignedByIngredient) {
+                $chk = $assignedByIngredient->get($ing->id);
+                return [$ing->id => [
+                    'shortage' => $chk ? (float) $chk->shortage_quantity : null,
+                    'unit' => $ing->unit?->symbol ?? '',
+                ]];
+            });
+        @endphp
         <div class="lg:col-span-5">
             <div class="card-surface p-6">
                 <h2 class="text-base font-extrabold text-slate-900">Input Nota Belanja Bahan</h2>
-                <p class="text-xs text-slate-600">Unggah nota setelah belanja. Stok diperbarui setelah Juru Masak mengonfirmasi bahan diterima.</p>
+                <p class="mt-0.5 text-xs text-slate-600">Unggah nota setelah belanja. Stok diperbarui setelah Juru Masak mengonfirmasi bahan diterima.</p>
 
-                <form method="POST" action="{{ route('employee.purchases.store') }}" enctype="multipart/form-data" class="mt-4 space-y-3">
-                    @csrf
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label for="emp-pur-date" class="block text-xs font-bold text-slate-700 mb-1">Tanggal Beli</label>
-                            <input type="date" id="emp-pur-date" name="purchase_date" value="{{ now()->toDateString() }}" required class="input-catering">
+                @if(auth()->user()->isEmployeeType('pengadaan') && $ingredients->isEmpty())
+                    <div class="mt-4 rounded-xl border border-dashed border-[#D8C4AE] bg-[#FFF7EC] p-5 text-center">
+                        <p class="text-sm font-bold text-[#402719]">Belum ada bahan yang ditugaskan</p>
+                        <p class="mt-1 text-xs text-[#70472F]">
+                            Form input nota akan aktif otomatis setelah Juru Masak menugaskan kekurangan bahan di menu Rekap Bahan.
+                        </p>
+                    </div>
+                @else
+                    @if(($assignedChecklists ?? collect())->isNotEmpty())
+                        <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs">
+                            <p class="font-bold text-amber-950">Daftar target belanja aktif ({{ $assignedChecklists->count() }} bahan):</p>
+                            <ul class="mt-1.5 space-y-1 text-amber-900">
+                                @foreach($assignedChecklists as $chk)
+                                    <li class="flex items-center justify-between gap-2">
+                                        <span class="font-semibold">{{ $chk->ingredient?->name }}</span>
+                                        <span class="tabular-nums font-bold">
+                                            {{ number_format((float) $chk->shortage_quantity, 2, ',', '.') }} {{ $chk->ingredient?->unit?->symbol }}
+                                            ({{ $chk->production_date->translatedFormat('d M') }})
+                                        </span>
+                                    </li>
+                                @endforeach
+                            </ul>
                         </div>
+                    @endif
+
+                    <form method="POST"
+                          action="{{ route('employee.purchases.store') }}"
+                          enctype="multipart/form-data"
+                          class="mt-4 space-y-3"
+                          x-data="{
+                              meta: @js($ingredientMeta),
+                              rows: [{ ingredient_id: '{{ $firstIngredient?->id ?? '' }}', quantity: '{{ $defaultFirstQty }}', unit_price: '' }],
+                              addRow() {
+                                  this.rows.push({ ingredient_id: '{{ $firstIngredient?->id ?? '' }}', quantity: '{{ $defaultFirstQty }}', unit_price: '' });
+                              },
+                              removeRow(idx) {
+                                  if (this.rows.length > 1) this.rows.splice(idx, 1);
+                              },
+                              syncQty(row) {
+                                  const info = this.meta[row.ingredient_id];
+                                  if (info && info.shortage) row.quantity = info.shortage;
+                              },
+                              get grandTotal() {
+                                  return this.rows.reduce((sum, r) => sum + ((parseFloat(r.quantity) || 0) * (parseFloat(r.unit_price) || 0)), 0);
+                              }
+                          }">
+                        @csrf
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="emp-pur-date" class="block text-xs font-bold text-slate-700 mb-1">Tanggal Beli</label>
+                                <input type="date" id="emp-pur-date" name="purchase_date" value="{{ now()->toDateString() }}" required class="input-catering min-h-11">
+                            </div>
+                            <div>
+                                <label for="emp-pur-method" class="block text-xs font-bold text-slate-700 mb-1">Metode Bayar</label>
+                                <select id="emp-pur-method" name="payment_method" class="input-catering min-h-11">
+                                    <option value="tunai">Tunai</option>
+                                    <option value="transfer_bank">Transfer Bank</option>
+                                    <option value="qris">QRIS</option>
+                                </select>
+                            </div>
+                        </div>
+
                         <div>
-                            <label for="emp-pur-method" class="block text-xs font-bold text-slate-700 mb-1">Metode Bayar</label>
-                            <select id="emp-pur-method" name="payment_method" class="input-catering">
-                                <option value="tunai">Tunai</option>
-                                <option value="transfer_bank">Transfer Bank</option>
-                                <option value="qris">QRIS</option>
+                            <label for="emp-pur-sup" class="block text-xs font-bold text-slate-700 mb-1">Supplier</label>
+                            <select id="emp-pur-sup" name="supplier_id" class="input-catering min-h-11">
+                                <option value="">-- Pasar / Supplier Umum --</option>
+                                @foreach($suppliers as $sup)
+                                    <option value="{{ $sup->id }}">{{ $sup->name }}</option>
+                                @endforeach
                             </select>
                         </div>
-                    </div>
 
-                    <div>
-                        <label for="emp-pur-sup" class="block text-xs font-bold text-slate-700 mb-1">Supplier</label>
-                        <select id="emp-pur-sup" name="supplier_id" class="input-catering">
-                            <option value="">-- Pasar / Supplier Umum --</option>
-                            @foreach($suppliers as $sup)
-                                <option value="{{ $sup->id }}">{{ $sup->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
+                        <div class="space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-700">Daftar Bahan pada Nota</span>
+                                <button type="button" @click="addRow()" class="btn-neutral min-h-9 px-2.5 py-1 text-xs font-bold">+ Tambah Baris</button>
+                            </div>
 
-                    <div>
-                        <label for="emp-pur-ing" class="block text-xs font-bold text-slate-700 mb-1">Bahan yang Dibeli</label>
-                        <select id="emp-pur-ing" name="items[0][ingredient_id]" class="input-catering">
-                            @foreach($ingredients as $ing)
-                                <option value="{{ $ing->id }}">{{ $ing->name }} ({{ $ing->unit?->symbol }})</option>
-                            @endforeach
-                        </select>
-                    </div>
+                            <template x-for="(row, idx) in rows" :key="idx">
+                                <div class="rounded-xl border border-[#EADCCB] bg-[#FFFCF7] p-3 space-y-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <label :for="'emp-pur-ing-' + idx" class="text-xs font-bold text-[#402719]">Bahan #<span x-text="idx + 1"></span></label>
+                                        <button type="button" x-show="rows.length > 1" @click="removeRow(idx)" class="text-xs font-bold text-red-700 hover:underline">Hapus</button>
+                                    </div>
+                                    <select :id="'emp-pur-ing-' + idx"
+                                            :name="'items[' + idx + '][ingredient_id]'"
+                                            x-model="row.ingredient_id"
+                                            @change="syncQty(row)"
+                                            required
+                                            class="input-catering min-h-11 w-full text-xs">
+                                        @foreach($ingredients as $ing)
+                                            @php $chk = $assignedByIngredient->get($ing->id); @endphp
+                                            <option value="{{ $ing->id }}">
+                                                {{ $ing->name }} ({{ $ing->unit?->symbol }})@if($chk) - target {{ number_format((float) $chk->shortage_quantity, 2, ',', '.') }}@endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <div class="grid grid-cols-2 gap-2">
+                                        <div>
+                                            <label :for="'emp-pur-qty-' + idx" class="block text-[11px] font-bold text-slate-700 mb-1">Jumlah</label>
+                                            <input type="number" step="0.01" min="0.01" :id="'emp-pur-qty-' + idx" :name="'items[' + idx + '][quantity]'" x-model="row.quantity" placeholder="Jumlah" required class="input-catering min-h-11 font-bold tabular-nums text-xs">
+                                        </div>
+                                        <div>
+                                            <label :for="'emp-pur-price-' + idx" class="block text-[11px] font-bold text-slate-700 mb-1">Harga Satuan (Rp)</label>
+                                            <input type="number" min="1" :id="'emp-pur-price-' + idx" :name="'items[' + idx + '][unit_price]'" x-model="row.unit_price" placeholder="Harga" required class="input-catering min-h-11 font-bold tabular-nums text-xs">
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
 
-                    <div class="grid grid-cols-2 gap-3">
-                        <div>
-                            <label for="emp-pur-qty" class="block text-xs font-bold text-slate-700 mb-1">Jumlah</label>
-                            <input type="number" step="0.01" min="0.01" id="emp-pur-qty" name="items[0][quantity]" placeholder="Jumlah sesuai pembelian" required class="input-catering font-bold tabular-nums">
+                            <div class="flex items-center justify-between rounded-xl bg-[#FFF7EC] px-3.5 py-2.5 text-xs font-bold text-[#402719]">
+                                <span>Estimasi Total Nota</span>
+                                <span class="tabular-nums text-sm text-[#8A5032]" x-text="'Rp' + Math.round(grandTotal).toLocaleString('id-ID')">Rp0</span>
+                            </div>
                         </div>
+
                         <div>
-                            <label for="emp-pur-price" class="block text-xs font-bold text-slate-700 mb-1">Harga Satuan (Rp)</label>
-                            <input type="number" min="1" id="emp-pur-price" name="items[0][unit_price]" placeholder="Harga per satuan" required class="input-catering font-bold tabular-nums">
+                            <label for="emp-pur-photo" class="block text-xs font-bold text-slate-700 mb-1">Upload Foto Nota (Wajib)</label>
+                            <input type="file" id="emp-pur-photo" name="receipt_photo" accept=".jpg,.jpeg,.png,.pdf" required class="block w-full rounded-xl border border-[#EADCCB] bg-white p-2 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-[#FFF0E3] file:px-3 file:py-1.5 file:text-xs file:font-bold file:text-[#402719]">
                         </div>
-                    </div>
 
-                    <div>
-                        <label for="emp-pur-photo" class="block text-xs font-bold text-slate-700 mb-1">Upload Foto Nota (Wajib)</label>
-                        <input type="file" id="emp-pur-photo" name="receipt_photo" accept=".jpg,.jpeg,.png,.pdf" required class="text-xs text-slate-700">
-                    </div>
-
-                    <button type="submit" class="btn-forest w-full">Simpan Nota Pembelian</button>
-                </form>
+                        <button type="submit" class="btn-forest min-h-11 w-full justify-center">Simpan Nota Pembelian</button>
+                    </form>
+                @endif
             </div>
         </div>
         @endif

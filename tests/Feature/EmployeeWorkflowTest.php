@@ -13,6 +13,7 @@ use App\Models\Product;
 use App\Models\ProductRecipeVersion;
 use App\Models\Purchase;
 use App\Models\RecipeChangeProposal;
+use App\Models\Refund;
 use App\Models\User;
 use App\Services\IngredientCalculationService;
 use App\Services\OrderService;
@@ -334,7 +335,10 @@ class EmployeeWorkflowTest extends TestCase
 
         $this->assertSame('approved', $proposal->fresh()->status);
         $this->assertSame($proposedQuantity, (float) $product->recipes()->where('ingredient_id', $recipe->ingredient_id)->value('quantity'));
-        $this->assertSame($beforeQuantity, (float) ProductRecipeVersion::where('product_id', $product->id)->where('version_number', 1)->firstOrFail()->snapshot['items'][0]['quantity']);
+        $v1SnapshotItem = collect(
+            ProductRecipeVersion::where('product_id', $product->id)->where('version_number', 1)->firstOrFail()->snapshot['items']
+        )->firstWhere('ingredient_id', $recipe->ingredient_id);
+        $this->assertSame($beforeQuantity, (float) ($v1SnapshotItem['quantity'] ?? 0));
         $this->assertSame($beforeQuantity, (float) $historicalOrder->items()->firstOrFail()->recipe_snapshot[0]['quantity']);
 
         $pastRecap = app(IngredientCalculationService::class)->calculateForDateRange($historicalOrder->delivery_date->toDateString(), $historicalOrder->delivery_date->toDateString());
@@ -711,6 +715,320 @@ class EmployeeWorkflowTest extends TestCase
         $this->actingAs($buyer)
             ->get(route('kitchen.stock'))
             ->assertForbidden();
+    }
+
+    public function test_employee_portal_polish_across_all_four_specializations(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::where('employee_type', 'admin_pesanan')->firstOrFail();
+        $buyer = User::where('employee_type', 'pengadaan')->firstOrFail();
+        $qcEmployee = User::where('employee_type', 'packing_qc')->firstOrFail();
+        $courier = User::where('employee_type', 'pengiriman')->firstOrFail();
+
+        // 1. Admin Pesanan: case-insensitive search, detail page payment verification, and hiding reject after confirm
+        $unconfirmedOrder = $this->makeOrder('menunggu_dp', [
+            'customer_name' => 'Siti Rahmawati',
+            'confirmed_at' => null,
+        ]);
+        $pendingPay = Payment::create([
+            'payment_number' => 'PAY-ADM-01',
+            'order_id' => $unconfirmedOrder->id,
+            'amount' => 50000,
+            'transaction_type' => 'dp',
+            'payment_method' => 'transfer_bank',
+            'verification_status' => 'pending',
+            'proof_path' => 'payments/dp-siti.png',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('employee.admin.orders.index', ['q' => 'siti', 'status' => 'menunggu_konfirmasi']))
+            ->assertOk()
+            ->assertSee('Siti Rahmawati')
+            ->assertSee('perlu ditindaklanjuti');
+
+        $this->actingAs($admin)
+            ->get(route('employee.admin.orders.show', $unconfirmedOrder))
+            ->assertOk()
+            ->assertSee('Verifikasi Pembayaran')
+            ->assertSee('Tolak Bukti')
+            ->assertSee('Tolak Pesanan')
+            ->assertSee('WA Pelanggan');
+
+        $this->actingAs($admin)
+            ->post(route('employee.admin.orders.confirm', $unconfirmedOrder))
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->get(route('employee.admin.orders.show', $unconfirmedOrder->fresh()))
+            ->assertOk()
+            ->assertDontSee('Konfirmasi Tolak Pesanan');
+
+        $this->actingAs($admin)
+            ->post(route('employee.admin.payments.verify', $pendingPay), ['action' => 'approve'])
+            ->assertRedirect();
+        $this->assertSame('verified', $pendingPay->fresh()->verification_status);
+
+        // 2. Packing & QC: no mojibake, sidebar badge, full-width dashboard & direct QC link
+        $packingOrder = $this->makeOrder('packing', [
+            'confirmed_at' => now(),
+            'paid_amount' => 50000,
+            'remaining_amount' => 50000,
+        ]);
+        EmployeeTask::create([
+            'title' => 'Packing ' . $packingOrder->order_number,
+            'task_type' => 'packing_pesanan',
+            'assigned_to' => $qcEmployee->id,
+            'order_id' => $packingOrder->id,
+            'task_date' => now()->toDateString(),
+            'status' => 'pending',
+            'priority' => 'tinggi',
+        ]);
+
+        $qcResponse = $this->actingAs($qcEmployee)->get(route('employee.quality-control.index'));
+        $qcResponse->assertOk()
+            ->assertSee('pesanan menunggu QC')
+            ->assertDontSee('Â·')
+            ->assertDontSee('âŒ„')
+            ->assertDontSee('âœ“');
+
+        $this->actingAs($qcEmployee)
+            ->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee('lg:col-span-12')
+            ->assertSee('Buka Packing')
+            ->assertDontSee('Belanja Bahan');
+
+        // 3. Pengadaan: empty state when no checklists, then multi-item purchase when 2 checklists assigned
+        $this->actingAs($buyer)
+            ->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee('Belum ada bahan yang ditugaskan');
+
+        $beras = Ingredient::where('sku', 'BHN-001')->firstOrFail();
+        $telur = Ingredient::where('sku', 'BHN-005')->firstOrFail();
+        $chk1 = DailyIngredientChecklist::create([
+            'production_date' => now()->addDays(2)->toDateString(),
+            'ingredient_id' => $beras->id,
+            'required_quantity' => 5,
+            'available_stock' => 0,
+            'shortage_quantity' => 5,
+            'assigned_buyer_id' => $buyer->id,
+            'approval_status' => 'approved',
+            'approved_at' => now(),
+            'shopping_status' => 'ditugaskan_belanja',
+        ]);
+        $chk2 = DailyIngredientChecklist::create([
+            'production_date' => now()->addDays(2)->toDateString(),
+            'ingredient_id' => $telur->id,
+            'required_quantity' => 20,
+            'available_stock' => 0,
+            'shortage_quantity' => 20,
+            'assigned_buyer_id' => $buyer->id,
+            'approval_status' => 'approved',
+            'approved_at' => now(),
+            'shopping_status' => 'ditugaskan_belanja',
+        ]);
+
+        $this->actingAs($buyer)
+            ->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee('bahan ditugaskan belanja')
+            ->assertSee('Tambah Baris')
+            ->assertSee('Daftar target belanja aktif');
+
+        $this->actingAs($buyer)
+            ->post(route('employee.purchases.store'), [
+                'purchase_date' => now()->toDateString(),
+                'payment_method' => 'tunai',
+                'receipt_photo' => UploadedFile::fake()->image('nota-multi.png'),
+                'items' => [
+                    ['ingredient_id' => $beras->id, 'quantity' => 5, 'unit_price' => 14000],
+                    ['ingredient_id' => $telur->id, 'quantity' => 20, 'unit_price' => 2000],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('menunggu_penerimaan', $chk1->fresh()->shopping_status);
+        $this->assertSame('menunggu_penerimaan', $chk2->fresh()->shopping_status);
+
+        // 4. Pengiriman: customer location notes visible & active delivery sidebar badge
+        $deliveryOrder = $this->makeOrder('siap_dikirim', [
+            'confirmed_at' => now(),
+            'paid_amount' => 50000,
+            'remaining_amount' => 50000,
+            'notes' => 'Masuk gang masjid belok kiri pagar hijau',
+        ]);
+        EmployeeTask::create([
+            'title' => 'Pengiriman ' . $deliveryOrder->order_number,
+            'task_type' => 'pengiriman',
+            'assigned_to' => $courier->id,
+            'order_id' => $deliveryOrder->id,
+            'task_date' => now()->toDateString(),
+            'status' => 'pending',
+            'priority' => 'tinggi',
+        ]);
+
+        $this->actingAs($courier)
+            ->get(route('employee.deliveries.index'))
+            ->assertOk()
+            ->assertSee('pengiriman aktif')
+            ->assertSee('Catatan lokasi:')
+            ->assertSee('Masuk gang masjid belok kiri pagar hijau');
+    }
+
+    public function test_admin_pesanan_direct_payment_filters_refund_info_capacity_and_manual_order(): void
+    {
+        Storage::fake('public');
+
+        $admin = User::where('employee_type', 'admin_pesanan')->firstOrFail();
+        $buyer = User::where('employee_type', 'pengadaan')->firstOrFail();
+        $paketA = Product::where('code', 'PKT-A')->firstOrFail();
+
+        // 1. Delivered unpaid filter + direct COD cash settlement transitions order from terkirim -> selesai
+        $codDate = now()->addDays(5)->toDateString();
+        $codOrder = $this->makeOrder('terkirim', [
+            'customer_name' => 'Kantor Kecamatan Kapas',
+            'delivery_date' => $codDate,
+            'confirmed_at' => now(),
+            'total_amount' => 100000,
+            'dp_amount' => 50000,
+            'paid_amount' => 50000,
+            'remaining_amount' => 50000,
+            'payment_status' => 'dp_terverifikasi',
+        ]);
+        Payment::create([
+            'payment_number' => 'PAY-DP-COD-01',
+            'order_id' => $codOrder->id,
+            'amount' => 50000,
+            'transaction_type' => 'dp',
+            'payment_method' => 'transfer_bank',
+            'verification_status' => 'verified',
+            'verified_by' => $admin->id,
+            'verified_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('employee.admin.orders.index', [
+                'status' => 'terkirim_belum_lunas',
+                'payment_status' => 'dp_terverifikasi',
+                'delivery_date' => $codDate,
+            ]))
+            ->assertOk()
+            ->assertSee('Kantor Kecamatan Kapas')
+            ->assertSee('Terkirim Belum Lunas');
+
+        $this->actingAs($buyer)
+            ->post(route('employee.admin.orders.payments.store', $codOrder), [
+                'transaction_type' => 'pelunasan',
+                'payment_method' => 'tunai',
+                'amount' => 50000,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->post(route('employee.admin.orders.payments.store', $codOrder), [
+                'transaction_type' => 'pelunasan',
+                'payment_method' => 'tunai',
+                'amount' => 50000,
+                'proof_file' => UploadedFile::fake()->image('kwitansi-cod.png'),
+                'notes' => 'Dibayar tunai ke kurir saat serah terima',
+            ])
+            ->assertRedirect();
+
+        $codOrder->refresh();
+        $this->assertEquals(0.0, (float) $codOrder->remaining_amount);
+        $this->assertSame('lunas', $codOrder->payment_status);
+        $this->assertSame('selesai', $codOrder->status);
+
+        // 2. Cancelled order shows read-only refund info & proof link on Admin Pesanan detail page
+        $cancelledOrder = $this->makeOrder('dibatalkan', [
+            'cancellation_reason' => 'Acara diundur oleh instansi',
+            'paid_amount' => 50000,
+            'refunded_amount' => 25000,
+            'payment_status' => 'refund_sebagian',
+        ]);
+        Refund::create([
+            'refund_number' => 'REF-ADM-001',
+            'order_id' => $cancelledOrder->id,
+            'cancelled_at' => now(),
+            'reason' => 'Acara diundur oleh instansi',
+            'days_before_delivery' => 4,
+            'dp_paid_amount' => 50000,
+            'refund_percentage' => 50,
+            'refund_amount' => 25000,
+            'status' => 'completed',
+            'proof_path' => 'refunds/bukti-refund-adm.png',
+            'notes' => 'Rekening tujuan refund: BCA 99887766 a.n. Budi.',
+        ]);
+
+        $this->actingAs($admin)
+            ->get(route('employee.admin.orders.show', $cancelledOrder))
+            ->assertOk()
+            ->assertSee('Info Pembatalan')
+            ->assertSee('REF-ADM-001')
+            ->assertSee('BCA 99887766 a.n. Budi')
+            ->assertSee('Lihat Bukti Transfer Refund');
+
+        // 3. Read-only capacity checker shows H-7 rule for 120 boxes and blocks non-admin
+        $this->actingAs($admin)
+            ->get(route('employee.admin.capacity.index', ['boxes' => 120]))
+            ->assertOk()
+            ->assertSee('Kalender Kapasitas (Read-Only)')
+            ->assertSee('minimal H-7');
+
+        $this->actingAs($buyer)
+            ->get(route('employee.admin.capacity.index'))
+            ->assertForbidden();
+
+        // 4. Manual order entry enforces min 20 boxes and succeeds with auto-confirm + initial DP
+        $manualDate = now()->addDays(5)->toDateString();
+        $this->actingAs($admin)
+            ->get(route('employee.admin.orders.create', ['delivery_date' => $manualDate]))
+            ->assertOk()
+            ->assertSee('Input Pesanan Manual');
+
+        $this->actingAs($admin)
+            ->post(route('employee.admin.orders.store'), [
+                'customer_name' => 'Pesanan WA Kurang Min',
+                'customer_whatsapp' => '081277778888',
+                'district' => 'Bojonegoro',
+                'delivery_address' => 'Jl. Veteran No. 10, Bojonegoro',
+                'delivery_date' => $manualDate,
+                'delivery_time' => '10:00',
+                'items' => [
+                    $paketA->id => ['product_id' => $paketA->id, 'quantity' => 19],
+                ],
+            ])
+            ->assertSessionHasErrors();
+
+        $this->actingAs($admin)
+            ->post(route('employee.admin.orders.store'), [
+                'customer_name' => 'Bu Ratna WA Order',
+                'customer_whatsapp' => '081277779999',
+                'district' => 'Bojonegoro',
+                'delivery_address' => 'Jl. Diponegoro No. 25, Bojonegoro',
+                'delivery_date' => $manualDate,
+                'delivery_time' => '10:00',
+                'notes' => 'Pesan lewat WA pagi',
+                'auto_confirm' => '1',
+                'initial_payment_type' => 'dp',
+                'initial_payment_method' => 'transfer_bank',
+                'initial_payment_amount' => 450000,
+                'initial_proof_file' => UploadedFile::fake()->image('wa-dp.png'),
+                'items' => [
+                    $paketA->id => ['product_id' => $paketA->id, 'quantity' => 50],
+                ],
+            ])
+            ->assertRedirect();
+
+        $manualOrder = Order::where('customer_name', 'Bu Ratna WA Order')->firstOrFail();
+        $this->assertSame(50, (int) $manualOrder->total_boxes);
+        $this->assertEquals(0.0, (float) $manualOrder->shipping_fee);
+        $this->assertEquals(900000.0, (float) $manualOrder->total_amount);
+        $this->assertEquals(450000.0, (float) $manualOrder->paid_amount);
+        $this->assertNotNull($manualOrder->confirmed_at);
+        $this->assertSame('dp_diverifikasi', $manualOrder->status);
     }
 
     private function makeOrder(string $status, array $overrides = []): Order

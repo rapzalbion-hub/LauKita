@@ -117,13 +117,57 @@ class EmployeeController extends Controller
         $suppliers = $user->isEmployeeType('pengadaan') || $user->isOwner()
             ? Supplier::where('is_active', true)->orderBy('name')->get()
             : collect();
+        $assignedChecklists = collect();
         $ingredientsQuery = Ingredient::with('unit')->where('is_active', true);
         if ($user->isEmployeeType('pengadaan')) {
-            $approvedIngredientIds = DailyIngredientChecklist::where('assigned_buyer_id', $user->id)
-                ->where('approval_status', 'approved')->where('shopping_status', 'ditugaskan_belanja')->pluck('ingredient_id');
-            $ingredientsQuery->whereIn('id', $approvedIngredientIds);
+            $assignedChecklists = DailyIngredientChecklist::with('ingredient.unit')
+                ->where('assigned_buyer_id', $user->id)
+                ->where('approval_status', 'approved')
+                ->where('shopping_status', 'ditugaskan_belanja')
+                ->orderBy('production_date')
+                ->get();
+            $ingredientsQuery->whereIn('id', $assignedChecklists->pluck('ingredient_id'));
         }
         $ingredients = $ingredientsQuery->orderBy('name')->get();
+
+        $visibleTaskTypes = $user->isOwner()
+            ? [
+                'semua' => 'Semua Tugas',
+                'belanja_bahan' => 'Belanja Bahan',
+                'pencatatan_pembelian' => 'Input Nota',
+                'persiapan_bahan' => 'Persiapan Bahan',
+                'packing_pesanan' => 'Packing',
+                'pengiriman' => 'Pengiriman',
+            ]
+            : match ($user->employee_type) {
+                'admin_pesanan' => [
+                    'semua' => 'Semua Tugas',
+                    'umum' => 'Tugas Umum',
+                    'dokumentasi' => 'Dokumentasi',
+                ],
+                'pengadaan' => [
+                    'semua' => 'Semua Tugas',
+                    'belanja_bahan' => 'Belanja Bahan',
+                    'pencatatan_pembelian' => 'Input Nota',
+                    'persiapan_bahan' => 'Persiapan Bahan',
+                ],
+                'packing_qc' => [
+                    'semua' => 'Semua Tugas',
+                    'packing_pesanan' => 'Packing',
+                ],
+                'pengiriman' => [
+                    'semua' => 'Semua Tugas',
+                    'pengiriman' => 'Pengiriman',
+                ],
+                default => [
+                    'semua' => 'Semua Tugas',
+                    'belanja_bahan' => 'Belanja Bahan',
+                    'pencatatan_pembelian' => 'Input Nota',
+                    'persiapan_bahan' => 'Persiapan Bahan',
+                    'packing_pesanan' => 'Packing',
+                    'pengiriman' => 'Pengiriman',
+                ],
+            };
 
         $formattedSelectedDate = Carbon::parse($selectedDate, 'Asia/Jakarta')->translatedFormat('d M Y');
         $rangeFormatted = $today->translatedFormat('d M').' - '.$rangeEnd->translatedFormat('d M Y');
@@ -165,6 +209,8 @@ class EmployeeController extends Controller
             'dailyTaskSummary' => $dailyTaskSummary,
             'suppliers' => $suppliers,
             'ingredients' => $ingredients,
+            'assignedChecklists' => $assignedChecklists,
+            'visibleTaskTypes' => $visibleTaskTypes,
         ]);
     }
 

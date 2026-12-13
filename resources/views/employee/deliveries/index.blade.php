@@ -1,8 +1,8 @@
-<x-dashboard-layout title="Tugas Pengiriman" subtitle="Kelola pengantaran pesanan dan bukti serah terima pelanggan.">
+<x-dashboard-layout title="Tugas Pengiriman" role="karyawan" subtitle="Kelola pengantaran pesanan dan bukti serah terima pelanggan.">
     <div class="mx-auto min-w-0 max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
         <header class="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div class="min-w-0">
-                <p class="text-sm font-bold uppercase tracking-[0.12em] text-forest-700">Area Kerja Karyawan 3</p>
+                <p class="text-sm font-bold uppercase tracking-[0.12em] text-forest-700">Pengiriman &amp; Kurir</p>
                 <h1 class="mt-1 break-words text-2xl font-extrabold text-dark-brown sm:text-3xl">Tugas Pengiriman</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Periksa detail pesanan dan alamat sebelum berangkat. Unggah foto setelah pesanan diterima pelanggan.</p>
             </div>
@@ -53,8 +53,17 @@
                     @if($order)
                         <div class="grid min-w-0 gap-4 p-4 sm:p-5 lg:grid-cols-[1.2fr_1fr]">
                             <div class="min-w-0 space-y-4">
-                                <div class="rounded-xl bg-cream-50 p-4"><p class="text-xs font-bold uppercase tracking-wide text-slate-500">Alamat pengiriman</p><p class="mt-1 break-words text-sm font-semibold leading-6 text-dark-brown">{{ $order->delivery_address }}</p><a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex min-h-10 items-center font-bold text-terracotta hover:underline">Buka di Google Maps <span aria-hidden="true" class="ml-1">↗</span></a></div>
-                                <div class="flex flex-wrap gap-2"><a href="https://wa.me/{{ $phone }}" target="_blank" rel="noopener noreferrer" class="btn-forest-outline min-h-10 justify-center px-4">Hubungi pelanggan</a><span class="inline-flex min-h-10 items-center rounded-xl bg-cream-50 px-3 text-sm font-semibold text-slate-700">{{ $order->customer_whatsapp }}</span></div>
+                                <div class="rounded-xl bg-cream-50 p-4">
+                                    <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Alamat pengiriman</p>
+                                    <p class="mt-1 break-words text-sm font-semibold leading-6 text-dark-brown">{{ $order->delivery_address }}</p>
+                                    @if($order->notes)
+                                        <p class="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-950">
+                                            <strong>Catatan lokasi:</strong> {{ $order->notes }}
+                                        </p>
+                                    @endif
+                                    <a href="{{ $mapUrl }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex min-h-11 items-center font-bold text-forest-800 hover:underline">Buka di Google Maps <span aria-hidden="true" class="ml-1">&nearr;</span></a>
+                                </div>
+                                <div class="flex flex-wrap gap-2"><a href="https://wa.me/{{ $phone }}" target="_blank" rel="noopener noreferrer" class="btn-forest-outline min-h-11 justify-center px-4">Hubungi pelanggan</a><span class="inline-flex min-h-11 items-center rounded-xl bg-cream-50 px-3 text-sm font-semibold text-slate-700 tabular-nums">{{ $order->customer_whatsapp }}</span></div>
                             </div>
                             <div class="min-w-0 space-y-4">
                                 <div class="rounded-xl border border-cream-200 p-4"><div class="flex flex-wrap gap-x-5 gap-y-2 text-sm"><span><strong>{{ number_format($order->total_boxes) }}</strong> box</span>@if($order->total_tumpeng > 0)<span><strong>{{ number_format($order->total_tumpeng) }}</strong> tumpeng</span>@endif</div><ul class="mt-3 space-y-2 border-t border-cream-200 pt-3 text-sm">@foreach($order->items as $item)<li class="min-w-0"><div class="flex justify-between gap-3"><span class="break-words font-semibold text-slate-800">{{ $item->product_name }}</span><span class="shrink-0 font-bold text-dark-brown">× {{ number_format($item->quantity) }} {{ $item->unit }}</span></div>@if(!empty($item->product?->contents_list))<p class="mt-1 break-words text-xs leading-5 text-slate-500">Isi: {{ implode(', ', $item->product->contents_list) }}</p>@endif</li>@endforeach</ul></div>
@@ -65,7 +74,7 @@
                         <div class="p-5"><p class="text-sm text-slate-600">{{ $task->description }}</p></div>
                     @endif
                     @if($task->employee_notes)<div class="mx-4 mb-4 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900 sm:mx-5"><strong>Catatan kendala:</strong> {{ $task->employee_notes }}</div>@endif
-                    @if($task->attachments->isNotEmpty())<div class="mx-4 mb-4 flex flex-wrap gap-2 sm:mx-5">@foreach($task->attachments as $attachment)<a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($attachment->file_path) }}" target="_blank" rel="noopener noreferrer" class="text-sm font-bold text-terracotta underline">{{ $attachment->caption ?: 'Lihat bukti pengiriman' }}</a>@endforeach</div>@endif
+                    @if($task->attachments->isNotEmpty())<div class="mx-4 mb-4 flex flex-wrap gap-2 sm:mx-5">@foreach($task->attachments as $attachment)<a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($attachment->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-10 items-center text-sm font-bold text-forest-800 underline">{{ $attachment->caption ?: 'Lihat bukti pengiriman' }}</a>@endforeach</div>@endif
                     <div class="grid min-w-0 gap-3 border-t border-cream-200 bg-cream-50/60 p-4 sm:p-5">
                         @if(in_array($status, ['pending', 'dalam_proses'], true) || ($status === 'bermasalah' && $order?->status === 'pengiriman_bermasalah'))
                             <form method="POST" action="{{ route('employee.tasks.status', $task) }}">@csrf<input type="hidden" name="status" value="dalam_perjalanan"><button type="submit" class="btn-forest min-h-11 w-full justify-center sm:w-auto sm:px-6">{{ $status === 'bermasalah' ? 'Lanjutkan Pengiriman' : 'Mulai Pengiriman' }}</button></form>

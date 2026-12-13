@@ -1,9 +1,9 @@
-﻿<x-dashboard-layout title="Packing dan Quality Control" subtitle="Pemeriksaan pesanan sebelum diserahkan ke pengiriman.">
+﻿<x-dashboard-layout title="Packing dan Quality Control" role="karyawan" subtitle="Pemeriksaan pesanan sebelum diserahkan ke pengiriman.">
     <div class="mx-auto min-w-0 max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
         <header class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div class="min-w-0">
-                <p class="text-sm font-bold uppercase tracking-[0.12em] text-forest-700">Area Kerja Karyawan 4</p>
-                <h1 class="mt-1 break-words text-2xl font-extrabold text-dark-brown sm:text-3xl">Packing & Quality Control</h1>
+                <p class="text-sm font-bold uppercase tracking-[0.12em] text-forest-700">Packing &amp; Quality Control</p>
+                <h1 class="mt-1 break-words text-2xl font-extrabold text-dark-brown sm:text-3xl">Packing &amp; Quality Control</h1>
                 <p class="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Cocokkan isi pesanan, pastikan kemasan layak, lalu catat hasil pemeriksaan sebelum kurir mengambil pesanan.</p>
             </div>
             <span class="inline-flex w-fit items-center rounded-full border border-forest-200 bg-cream-50 px-3 py-1.5 text-xs font-bold text-forest-800">{{ now()->timezone('Asia/Jakarta')->translatedFormat('l, d F Y') }}</span>
@@ -85,13 +85,13 @@
                             </div>
                             <p class="mt-1 break-words text-sm font-semibold text-slate-800">{{ $order->customer_name }}</p>
                             <div class="mt-3 flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
-                                <span>Pengiriman: <strong class="text-slate-800">{{ $order->delivery_date->translatedFormat('d M Y') }} Â· {{ \Illuminate\Support\Str::of($order->delivery_time)->substr(0, 5) }} WIB</strong></span>
+                                <span>Pengiriman: <strong class="text-slate-800">{{ $order->delivery_date->translatedFormat('d M Y') }} &middot; {{ \Illuminate\Support\Str::of($order->delivery_time)->substr(0, 5) }} WIB</strong></span>
                                 <span><strong class="text-slate-800">{{ number_format($order->total_boxes) }} kotak</strong></span>
                                 @if($order->total_tumpeng > 0)<span><strong class="text-slate-800">{{ number_format($order->total_tumpeng) }} tumpeng</strong></span>@endif
                             </div>
                         </div>
                         @if($isQueue)
-                            <a href="#qc-form-{{ $order->id }}" class="inline-flex min-h-11 w-full shrink-0 items-center justify-center rounded-xl bg-terracotta px-4 py-2.5 text-sm font-bold text-white transition hover:bg-terracotta-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta sm:w-auto">
+                            <a href="#qc-form-{{ $order->id }}" class="btn-forest min-h-11 w-full shrink-0 justify-center px-4 py-2.5 text-sm sm:w-auto">
                                 {{ $qcState === 'needs_rework' ? 'Periksa Ulang' : ($qc ? 'Lanjutkan Pemeriksaan' : 'Lakukan Pemeriksaan') }}
                             </a>
                         @else
@@ -124,9 +124,11 @@
                         @if($isQueue)
                             <div class="min-w-0 self-start rounded-xl border border-cream-200 bg-[#FFFCF7] p-4" id="qc-form-{{ $order->id }}">
                                 <details class="group" @if($qcState === 'needs_rework' || ($qc && $qcState === 'pending')) open @endif>
-                                    <summary class="flex min-h-11 list-none items-center justify-between gap-3 text-sm font-extrabold text-dark-brown [&::-webkit-details-marker]:hidden">
+                                    <summary class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-sm font-extrabold text-dark-brown [&::-webkit-details-marker]:hidden">
                                         <span>{{ $qcState === 'needs_rework' ? 'Perbaikan yang diminta' : ($qc ? 'Lanjutkan pemeriksaan' : 'Form pemeriksaan QC') }}</span>
-                                        <span class="text-forest-700 transition group-open:rotate-180" aria-hidden="true">âŒ„</span>
+                                        <span class="text-forest-700 transition group-open:rotate-180" aria-hidden="true">
+                                            <x-icon name="chevron-left" class="h-4 w-4 -rotate-90" />
+                                        </span>
                                     </summary>
                                     @if($qcState === 'needs_rework' && $qc?->notes)
                                         <div class="my-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"><strong>Catatan sebelumnya:</strong> {{ $qc->notes }}</div>
@@ -153,7 +155,7 @@
                                             <input id="qc-photo-{{ $order->id }}" name="photo" type="file" accept="image/jpeg,image/png,image/webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null" class="block w-full min-w-0 rounded-xl border border-cream-300 bg-white p-2 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-cream-100 file:px-3 file:py-2 file:text-xs file:font-bold file:text-dark-brown">
                                             <template x-if="preview"><img :src="preview" alt="Pratinjau foto QC" class="mt-3 max-h-56 w-full rounded-xl border border-cream-300 object-cover"></template>
                                             @if($qc?->photo_path)
-                                                <a x-show="!preview" href="{{ asset('storage/'.$qc->photo_path) }}" target="_blank" rel="noopener" class="mt-2 inline-flex min-h-10 items-center text-xs font-bold text-forest-800 underline">Lihat foto pemeriksaan tersimpan</a>
+                                                <a x-show="!preview" href="{{ asset('storage/'.$qc->photo_path) }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex min-h-10 items-center text-xs font-bold text-forest-800 underline">Lihat foto pemeriksaan tersimpan</a>
                                             @endif
                                         </div>
 
@@ -167,22 +169,33 @@
                             </div>
                         @else
                             <div class="min-w-0 rounded-xl border border-emerald-200 bg-emerald-50/70 p-4" id="qc-result-{{ $order->id }}">
-                                <h4 class="text-sm font-extrabold text-emerald-950">Hasil pemeriksaan Â· {{ $qc?->result === 'passed' ? 'Lolos QC' : $stateLabel }}</h4>
-                                <p class="mt-1 break-words text-xs text-emerald-900">Diperiksa oleh {{ $qc?->checkedBy?->name ?? 'Karyawan QC' }}{{ $qc?->checked_at ? ' Â· '.$qc->checked_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB' : '' }}</p>
+                                <h4 class="text-sm font-extrabold text-emerald-950">Hasil pemeriksaan &middot; {{ $qc?->result === 'passed' ? 'Lolos QC' : $stateLabel }}</h4>
+                                <p class="mt-1 break-words text-xs text-emerald-900">Diperiksa oleh {{ $qc?->checkedBy?->name ?? 'Karyawan QC' }}{{ $qc?->checked_at ? ' | '.$qc->checked_at->timezone('Asia/Jakarta')->translatedFormat('d M Y, H:i').' WIB' : '' }}</p>
                                 <ul class="mt-3 space-y-2 text-xs text-emerald-950">
                                     @foreach($checkLabels as $key => $label)
-                                        <li class="flex min-w-0 gap-2"><span class="shrink-0 font-extrabold">{{ $qc?->{$key} ? 'âœ“' : 'â€”' }}</span><span class="break-words">{{ $label }}</span></li>
+                                        <li class="flex min-w-0 items-start gap-2">
+                                            <span class="mt-0.5 shrink-0 font-extrabold" aria-hidden="true">
+                                                @if($qc?->{$key})
+                                                    <x-icon name="check" class="h-3.5 w-3.5 text-emerald-700" />
+                                                @else
+                                                    -
+                                                @endif
+                                            </span>
+                                            <span class="break-words">{{ $label }}</span>
+                                        </li>
                                     @endforeach
                                 </ul>
                                 @if($qc?->notes)<p class="mt-3 break-words border-t border-emerald-200 pt-3 text-sm text-emerald-950"><strong>Catatan:</strong> {{ $qc->notes }}</p>@endif
-                                @if($qc?->photo_path)<a class="mt-3 inline-flex min-h-10 items-center text-xs font-bold text-emerald-900 underline" href="{{ asset('storage/'.$qc->photo_path) }}" target="_blank" rel="noopener">Lihat foto QC</a>@endif
+                                @if($qc?->photo_path)<a class="mt-3 inline-flex min-h-10 items-center text-xs font-bold text-emerald-900 underline" href="{{ asset('storage/'.$qc->photo_path) }}" target="_blank" rel="noopener noreferrer">Lihat foto QC</a>@endif
                             </div>
                         @endif
                     </div>
                 </article>
             @empty
                 <div class="rounded-2xl border border-dashed border-forest-200 bg-white px-5 py-12 text-center">
-                    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-cream-100 text-2xl" aria-hidden="true">âœ“</span>
+                    <span class="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-cream-100 text-forest-800" aria-hidden="true">
+                        <x-icon name="check-circle" class="h-6 w-6" />
+                    </span>
                     <h3 class="mt-3 text-base font-extrabold text-dark-brown">Antrean QC kosong</h3>
                     <p class="mx-auto mt-1 max-w-md text-sm text-slate-600">Pesanan akan muncul di sini setelah juru masak mengubah tahapnya ke Packing.</p>
                 </div>
