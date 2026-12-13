@@ -1031,6 +1031,142 @@ class EmployeeWorkflowTest extends TestCase
         $this->assertSame('dp_diverifikasi', $manualOrder->status);
     }
 
+    public function test_procurement_history_two_way_notifications_duplicate_ingredient_shift_and_supplier_contacts(): void
+    {
+        Storage::fake('public');
+
+        $buyer = User::where('employee_type', 'pengadaan')->firstOrFail();
+        $chef = User::where('role', 'juru_masak')->firstOrFail();
+        $beras = Ingredient::where('sku', 'BHN-001')->firstOrFail();
+
+        $chkDay1 = DailyIngredientChecklist::create([
+            'production_date' => now()->addDays(2)->toDateString(),
+            'ingredient_id' => $beras->id,
+            'required_quantity' => 4,
+            'available_stock' => 0,
+            'shortage_quantity' => 4,
+            'assigned_buyer_id' => $buyer->id,
+            'approval_status' => 'approved',
+            'approved_at' => now(),
+            'shopping_status' => 'ditugaskan_belanja',
+        ]);
+        $chkDay2 = DailyIngredientChecklist::create([
+            'production_date' => now()->addDays(3)->toDateString(),
+            'ingredient_id' => $beras->id,
+            'required_quantity' => 6,
+            'available_stock' => 0,
+            'shortage_quantity' => 6,
+            'assigned_buyer_id' => $buyer->id,
+            'approval_status' => 'approved',
+            'approved_at' => now(),
+            'shopping_status' => 'ditugaskan_belanja',
+        ]);
+
+        $this->actingAs($buyer)
+            ->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee('Muat Semua Target (2)')
+            ->assertSee('Catatan Belanja (Opsional)')
+            ->assertSee('Riwayat Nota Belanja Saya')
+            ->assertSee('Chat WA Supplier');
+
+        $this->actingAs($buyer)
+            ->post(route('employee.purchases.store'), [
+                'purchase_date' => now()->toDateString(),
+                'payment_method' => 'tunai',
+                'notes' => 'Beli beras dua jadwal sekaligus di Pasar Kota',
+                'receipt_photo' => UploadedFile::fake()->image('nota-dua-hari.png'),
+                'items' => [
+                    ['ingredient_id' => $beras->id, 'quantity' => 4, 'unit_price' => 14000],
+                    ['ingredient_id' => $beras->id, 'quantity' => 6, 'unit_price' => 14000],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->assertSame('menunggu_penerimaan', $chkDay1->fresh()->shopping_status);
+        $this->assertSame('menunggu_penerimaan', $chkDay2->fresh()->shopping_status);
+
+        $purchase = Purchase::latest('id')->firstOrFail();
+        $this->assertEquals(140000.0, (float) $purchase->total_amount);
+        $this->assertTrue(
+            $chef->notifications()->get()->contains(fn ($n) => ($n->data['category'] ?? null) === 'penerimaan_bahan'),
+            'Chef should be notified when procurement uploads a purchase receipt.'
+        );
+
+        $this->actingAs($buyer)
+            ->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee($purchase->purchase_number)
+            ->assertSee('Menunggu Diterima Dapur')
+            ->assertSee('Lihat Foto Nota')
+            ->assertSee('Beli beras dua jadwal sekaligus di Pasar Kota')
+            ->assertSee('Rp140.000');
+
+        $this->actingAs($chef)
+            ->post(route('kitchen.purchases.receive', $purchase))
+            ->assertRedirect();
+
+        $this->assertSame('sudah_dibeli', $chkDay1->fresh()->shopping_status);
+        $this->assertSame('sudah_dibeli', $chkDay2->fresh()->shopping_status);
+        $this->assertTrue(
+            $buyer->notifications()->get()->contains(fn ($n) => ($n->data['category'] ?? null) === 'penerimaan_dikonfirmasi'),
+            'Procurement employee should be notified when Chef confirms receipt.'
+        );
+
+        $this->actingAs($buyer)
+            ->get(route('employee.dashboard'))
+            ->assertOk()
+            ->assertSee('Sudah Diterima Dapur');
+
+        // Verify sidebar active highlight exclusivity for procurement (only 1 menu active at a time)
+        $defaultHtml = $this->actingAs($buyer)->get(route('employee.dashboard'))->assertOk()->getContent();
+        $this->assertSame(1, substr_count($defaultHtml, 'aria-current="page"'));
+
+        $shoppingHtml = $this->actingAs($buyer)
+            ->get(route('employee.dashboard', ['type' => 'belanja_bahan']))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(1, substr_count($shoppingHtml, 'aria-current="page"'));
+
+        // Verify belanja_bahan task cannot be manually completed without receipt upload
+        $shopTask = EmployeeTask::create([
+            'title' => 'Pengadaan: Beras',
+            'task_type' => 'belanja_bahan',
+            'assigned_to' => $buyer->id,
+            'task_date' => now()->addDays(2)->toDateString(),
+            'status' => 'pending',
+            'priority' => 'tinggi',
+        ]);
+        $this->actingAs($buyer)
+            ->post(route('employee.tasks.status', $shopTask), ['status' => 'selesai'])
+            ->assertSessionHasErrors('status');
+        $this->assertSame('pending', $shopTask->fresh()->status);
+
+        // Verify receipt upload accepts files up to 5 MB (e.g. 3 MB camera photo)
+        $chkLarge = DailyIngredientChecklist::create([
+            'production_date' => now()->addDays(4)->toDateString(),
+            'ingredient_id' => $beras->id,
+            'required_quantity' => 2,
+            'available_stock' => 0,
+            'shortage_quantity' => 2,
+            'assigned_buyer_id' => $buyer->id,
+            'approval_status' => 'approved',
+            'approved_at' => now(),
+            'shopping_status' => 'ditugaskan_belanja',
+        ]);
+        $this->actingAs($buyer)
+            ->post(route('employee.purchases.store'), [
+                'purchase_date' => now()->toDateString(),
+                'payment_method' => 'tunai',
+                'receipt_photo' => UploadedFile::fake()->create('nota-hp-3mb.jpg', 3072, 'image/jpeg'),
+                'items' => [
+                    ['ingredient_id' => $beras->id, 'quantity' => 2, 'unit_price' => 14000],
+                ],
+            ])
+            ->assertRedirect();
+        $this->assertSame('menunggu_penerimaan', $chkLarge->fresh()->shopping_status);
+    }
+
     private function makeOrder(string $status, array $overrides = []): Order
     {
         return Order::create(array_merge([

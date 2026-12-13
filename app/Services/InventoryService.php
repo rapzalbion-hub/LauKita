@@ -228,7 +228,17 @@ class InventoryService
             $locked->update(['status' => 'received', 'received_at' => now(), 'received_by' => $receivedBy]);
             AuditLog::record('purchase.received', "Penerimaan pembelian {$locked->purchase_number} dikonfirmasi.", $locked);
 
-            return $locked->fresh(['items.ingredient.unit', 'buyer']);
+            $freshPurchase = $locked->fresh(['items.ingredient.unit', 'buyer']);
+            if ($freshPurchase->buyer && (int) $freshPurchase->purchased_by !== $receivedBy) {
+                $freshPurchase->buyer->notify(new CateringDatabaseNotification(
+                    'Penerimaan Belanja Dikonfirmasi',
+                    "Nota {$freshPurchase->purchase_number} senilai Rp" . number_format((float) $freshPurchase->total_amount, 0, ',', '.') . ' telah dikonfirmasi diterima oleh dapur.',
+                    'penerimaan_dikonfirmasi',
+                    '/employee/dashboard'
+                ));
+            }
+
+            return $freshPurchase;
         });
     }
 }

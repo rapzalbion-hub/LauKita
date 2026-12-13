@@ -22,8 +22,8 @@ class StorePurchaseRequest extends FormRequest
             'supplier_id' => ['nullable', 'exists:suppliers,id'],
             'payment_method' => ['required', 'in:tunai,transfer_bank,qris'],
             'notes' => ['nullable', 'string', 'max:500'],
-            'receipt_photo' => [$isOwner ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
-            'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:2048'],
+            'receipt_photo' => [$isOwner ? 'nullable' : 'required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+            'payment_proof' => ['nullable', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.ingredient_id' => [
                 'required',

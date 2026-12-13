@@ -308,7 +308,19 @@ class OwnerDashboardTest extends TestCase
         $this->actingAs($owner)
             ->get(route('owner.dashboard'))
             ->assertOk()
-            ->assertSee('bukti bayar pending');
+            ->assertSee('bukti bayar pending')
+            ->assertSee(route('employee.quality-control.index'))
+            ->assertSee(route('employee.deliveries.index'));
+
+        $this->actingAs($owner)
+            ->get(route('employee.quality-control.index'))
+            ->assertOk()
+            ->assertSee('Packing &amp; Quality Control', false);
+
+        $this->actingAs($owner)
+            ->get(route('employee.deliveries.index'))
+            ->assertOk()
+            ->assertSee('Tugas Pengiriman');
     }
 
     public function test_cancellation_authorization_production_guard_notifications_and_refund_proof_workflow(): void

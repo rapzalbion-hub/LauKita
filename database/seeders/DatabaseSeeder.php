@@ -71,7 +71,7 @@ class DatabaseSeeder extends Seeder
 
         // 1 Owner
         $owner = User::updateOrCreate(
-            ['email' => 'owner@ayamqu.id'],
+            ['email' => 'owner@laukita.id'],
             [
                 'name' => 'H. Ifnu Setiawan (Owner)',
                 'phone' => '081234567801',
@@ -85,7 +85,7 @@ class DatabaseSeeder extends Seeder
 
         // 1 Juru Masak
         $chef = User::updateOrCreate(
-            ['email' => 'dapur@ayamqu.id'],
+            ['email' => 'dapur@laukita.id'],
             [
                 'name' => 'Ibu Siti Aminah (Kepala Dapur)',
                 'phone' => '081234567802',
@@ -99,10 +99,10 @@ class DatabaseSeeder extends Seeder
 
         // 4 Karyawan
         $employeesData = [
-            ['name' => 'Rizky Pratama', 'email' => 'karyawan1@ayamqu.id', 'phone' => '081234567803', 'employee_type' => 'admin_pesanan'],
-            ['name' => 'Dewi Lestari', 'email' => 'karyawan2@ayamqu.id', 'phone' => '081234567804', 'employee_type' => 'pengadaan'],
-            ['name' => 'Bagus Saputra', 'email' => 'karyawan3@ayamqu.id', 'phone' => '081234567805', 'employee_type' => 'pengiriman'],
-            ['name' => 'Agus Purnomo', 'email' => 'karyawan4@ayamqu.id', 'phone' => '081234567806', 'employee_type' => 'packing_qc'],
+            ['name' => 'Rizky Pratama', 'email' => 'karyawan1@laukita.id', 'phone' => '081234567803', 'employee_type' => 'admin_pesanan'],
+            ['name' => 'Dewi Lestari', 'email' => 'karyawan2@laukita.id', 'phone' => '081234567804', 'employee_type' => 'pengadaan'],
+            ['name' => 'Bagus Saputra', 'email' => 'karyawan3@laukita.id', 'phone' => '081234567805', 'employee_type' => 'pengiriman'],
+            ['name' => 'Agus Purnomo', 'email' => 'karyawan4@laukita.id', 'phone' => '081234567806', 'employee_type' => 'packing_qc'],
         ];
 
         $employees = [];
@@ -125,7 +125,7 @@ class DatabaseSeeder extends Seeder
 
         // 1 Pelanggan Demo
         $demoCustomerUser = User::updateOrCreate(
-            ['email' => 'pelanggan@ayamqu.id'],
+            ['email' => 'pelanggan@laukita.id'],
             [
                 'name' => 'Andi Wijaya',
                 'phone' => '081298765432',
@@ -637,7 +637,7 @@ class DatabaseSeeder extends Seeder
             'user_id' => $demoCustomerUser->id,
             'customer_name' => 'Andi Wijaya',
             'customer_whatsapp' => '081298765432',
-            'customer_email' => 'pelanggan@ayamqu.id',
+            'customer_email' => 'pelanggan@laukita.id',
             'delivery_address' => 'Jl. Melati No. 123, Kec. Bojonegoro, Kab. Bojonegoro',
             'delivery_area_name' => 'Bojonegoro',
             'delivery_date' => $today->toDateString(),
@@ -768,7 +768,7 @@ class DatabaseSeeder extends Seeder
                     'priority' => $t['priority'],
                     'status' => $t['status'],
                     'completed_at' => $t['completed_at'],
-                    'description' => 'Pastikan standar kebersihan dan ketepatan jumlah box sesuai SOP AyamQu Catering.',
+                    'description' => 'Pastikan standar kebersihan dan ketepatan jumlah box sesuai SOP LauKita Katering.',
                 ]
             );
         }

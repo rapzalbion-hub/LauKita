@@ -10,6 +10,7 @@ use App\Models\EmployeeTask;
 use App\Models\Ingredient;
 use App\Models\Order;
 use App\Models\OrderQualityCheck;
+use App\Models\Purchase;
 use App\Models\Supplier;
 use App\Models\TaskAttachment;
 use App\Models\User;
@@ -117,6 +118,19 @@ class EmployeeController extends Controller
         $suppliers = $user->isEmployeeType('pengadaan') || $user->isOwner()
             ? Supplier::where('is_active', true)->orderBy('name')->get()
             : collect();
+        $recentPurchases = ($user->isEmployeeType('pengadaan') || $user->isOwner())
+            ? Purchase::with(['items.ingredient.unit', 'supplier', 'receiver'])
+                ->when(! $user->isOwner(), fn ($q) => $q->where('purchased_by', $user->id))
+                ->latest('purchase_date')
+                ->latest('id')
+                ->limit(15)
+                ->get()
+            : collect();
+        $todaySpentTotal = ($user->isEmployeeType('pengadaan') || $user->isOwner())
+            ? (float) Purchase::when(! $user->isOwner(), fn ($q) => $q->where('purchased_by', $user->id))
+                ->whereDate('purchase_date', $todayDate)
+                ->sum('total_amount')
+            : 0.0;
         $assignedChecklists = collect();
         $ingredientsQuery = Ingredient::with('unit')->where('is_active', true);
         if ($user->isEmployeeType('pengadaan')) {
@@ -211,6 +225,8 @@ class EmployeeController extends Controller
             'ingredients' => $ingredients,
             'assignedChecklists' => $assignedChecklists,
             'visibleTaskTypes' => $visibleTaskTypes,
+            'recentPurchases' => $recentPurchases,
+            'todaySpentTotal' => $todaySpentTotal,
         ]);
     }
 
@@ -231,6 +247,9 @@ class EmployeeController extends Controller
         }
         if ($user->isEmployeeType('packing_qc') && $task->task_type === 'packing_pesanan' && $request->input('status') === 'selesai') {
             throw ValidationException::withMessages(['status' => 'Selesaikan checklist QC melalui menu Packing & QC.']);
+        }
+        if ($user->isEmployeeType('pengadaan') && $task->task_type === 'belanja_bahan' && $request->input('status') === 'selesai') {
+            throw ValidationException::withMessages(['status' => 'Tugas belanja bahan diselesaikan otomatis setelah Anda mengunggah foto nota pada form Input Nota Belanja Bahan.']);
         }
         $proofRequired = $user->isEmployeeType('pengiriman') && $task->task_type === 'pengiriman' && $request->input('status') === 'terkirim';
         $problemReported = $user->isEmployeeType('pengiriman') && $task->task_type === 'pengiriman' && $request->input('status') === 'bermasalah';
@@ -311,7 +330,7 @@ class EmployeeController extends Controller
             ->get()
             ->groupBy('ingredient_id');
         foreach ($data['items'] as $index => $item) {
-            $checklist = $checklists->get($item['ingredient_id'])?->first();
+            $checklist = $checklists->get($item['ingredient_id'])?->shift();
             if (! $checklist) {
                 throw ValidationException::withMessages([
                     "items.{$index}.ingredient_id" => 'Bahan ini tidak memiliki tugas belanja aktif.',
@@ -349,6 +368,17 @@ class EmployeeController extends Controller
             EmployeeTask::where('assigned_to', auth()->id())->where('task_type', 'belanja_bahan')
                 ->whereDate('task_date', $checklist->production_date)->where('title', 'Pengadaan: '.$checklist->ingredient?->name)
                 ->update(['status' => 'selesai', 'completed_at' => now()]);
+        }
+
+        $chefs = User::where('role', 'juru_masak')->where('is_active', true)->get();
+        if ($chefs->isNotEmpty()) {
+            $itemSummary = $purchase->items->map(fn ($pi) => $pi->ingredient?->name)->filter()->implode(', ');
+            Notification::send($chefs, new CateringDatabaseNotification(
+                'Belanja Bahan Siap Diterima',
+                auth()->user()->name . " mengunggah nota {$purchase->purchase_number}" . ($itemSummary !== '' ? " ({$itemSummary})" : '') . '. Konfirmasi penerimaan di Rekap Bahan.',
+                'penerimaan_bahan',
+                '/kitchen/ingredients'
+            ));
         }
 
         return back()->with('success', "Nota pembelian {$purchase->purchase_number} berhasil dicatat. Stok akan diperbarui setelah penerimaan dikonfirmasi Juru Masak.");

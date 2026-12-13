@@ -1,4 +1,4 @@
-﻿<x-dashboard-layout title="Packing dan Quality Control" role="karyawan" subtitle="Pemeriksaan pesanan sebelum diserahkan ke pengiriman.">
+﻿<x-dashboard-layout title="Packing dan Quality Control" :role="auth()->user()?->isOwner() ? 'owner' : 'karyawan'" subtitle="Pemeriksaan pesanan sebelum diserahkan ke pengiriman.">
     <div class="mx-auto min-w-0 max-w-7xl space-y-6 p-4 sm:p-6 lg:p-8">
         <header class="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
             <div class="min-w-0">

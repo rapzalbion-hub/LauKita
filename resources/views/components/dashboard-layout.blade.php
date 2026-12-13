@@ -10,6 +10,14 @@
     $ownerPendingRecipeBadge = $effectiveRole === 'owner'
         ? \App\Models\RecipeChangeProposal::where('status', 'pending')->count()
         : 0;
+    $ownerQcBadge = $effectiveRole === 'owner'
+        ? \App\Models\Order::where('status', 'packing')->count()
+        : 0;
+    $ownerDeliveryBadge = $effectiveRole === 'owner'
+        ? \App\Models\EmployeeTask::where('task_type', 'pengiriman')
+            ->whereIn('status', ['pending', 'dalam_proses', 'dalam_perjalanan', 'bermasalah'])
+            ->count()
+        : 0;
 
     $ownerNav = [
         ['label' => 'Dashboard', 'route' => 'owner.dashboard', 'active' => 'owner.dashboard', 'icon' => 'dashboard'],
@@ -18,6 +26,8 @@
         ['label' => 'Produk', 'route' => 'owner.products.index', 'active' => 'owner.products.*', 'icon' => 'utensils'],
         ['label' => 'Resep & HPP', 'route' => 'owner.recipes.index', 'active' => 'owner.recipes.*', 'icon' => 'receipt', 'badge' => $ownerPendingRecipeBadge, 'badgeLabel' => 'usulan resep pending'],
         ['label' => 'Produksi & Bahan', 'route' => 'owner.production.index', 'active' => 'owner.production.*', 'icon' => 'chef'],
+        ['label' => 'Packing & QC', 'route' => 'employee.quality-control.index', 'active' => 'employee.quality-control.*', 'icon' => 'check-circle', 'badge' => $ownerQcBadge, 'badgeLabel' => 'pesanan menunggu QC'],
+        ['label' => 'Pengiriman', 'route' => 'employee.deliveries.index', 'active' => 'employee.deliveries.*', 'icon' => 'truck', 'badge' => $ownerDeliveryBadge, 'badgeLabel' => 'pengiriman aktif'],
         ['label' => 'Persediaan', 'route' => 'owner.inventory.index', 'active' => 'owner.inventory.*', 'icon' => 'box'],
         ['label' => 'Pembelian', 'route' => 'owner.purchases.index', 'active' => 'owner.purchases.*', 'icon' => 'cart'],
         ['label' => 'Pengeluaran', 'route' => 'owner.expenses.index', 'active' => 'owner.expenses.*', 'icon' => 'receipt'],
@@ -72,7 +82,7 @@
             ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
         ],
         'pengadaan' => [
-            ['label' => 'Tugas Pengadaan', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
+            ['label' => 'Tugas Pengadaan', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'excludeType' => 'belanja_bahan'],
             ['label' => 'Belanja & Nota', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'cart', 'query' => array_merge($activeDateQuery, ['type' => 'belanja_bahan']), 'matchType' => 'belanja_bahan', 'badge' => $employeeProcurementBadge, 'badgeLabel' => 'bahan ditugaskan belanja'],
         ],
         'pengiriman' => [
@@ -87,9 +97,10 @@
         default => [
         ['label' => 'Dashboard Tugas', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => ['date' => '7days', 'type' => 'semua'], 'matchRangeOrOther' => true],
         ['label' => 'Tugas Hari Ini', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'orders', 'query' => array_merge($todayDateQuery, ['type' => 'semua']), 'matchTodayOnly' => true],
+        ['label' => 'Admin Pesanan', 'route' => 'employee.admin.orders.index', 'active' => 'employee.admin.*', 'icon' => 'orders'],
         ['label' => 'Belanja & Nota', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'cart', 'query' => array_merge($activeDateQuery, ['type' => 'belanja_bahan']), 'matchType' => 'belanja_bahan'],
-        ['label' => 'Packing Pesanan', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'box', 'query' => array_merge($activeDateQuery, ['type' => 'packing_pesanan']), 'matchType' => 'packing_pesanan'],
-        ['label' => 'Pengiriman', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'truck', 'query' => array_merge($activeDateQuery, ['type' => 'pengiriman']), 'matchType' => 'pengiriman'],
+        ['label' => 'Packing & QC', 'route' => 'employee.quality-control.index', 'active' => 'employee.quality-control.*', 'icon' => 'check-circle'],
+        ['label' => 'Tugas Pengiriman', 'route' => 'employee.deliveries.index', 'active' => 'employee.deliveries.*', 'icon' => 'truck'],
         ],
     };
 
@@ -213,6 +224,8 @@
                                 $isActive = $reqType === 'semua' && $reqDate !== $todayDateQuery['date'];
                             } elseif (isset($item['matchType'])) {
                                 $isActive = $reqType === $item['matchType'];
+                            } elseif (isset($item['excludeType'])) {
+                                $isActive = $reqType !== $item['excludeType'];
                             }
                         }
                     @endphp

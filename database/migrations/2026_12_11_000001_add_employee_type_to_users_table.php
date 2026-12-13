@@ -41,7 +41,7 @@ return new class extends Migration
         ]);
 
         foreach ([1 => 'admin_pesanan', 2 => 'pengadaan', 3 => 'pengiriman', 4 => 'packing_qc'] as $number => $type) {
-            DB::table('users')->where('email', "karyawan{$number}@ayamqu.id")->where('role', 'karyawan')->update([
+            DB::table('users')->whereIn('email', ["karyawan{$number}@ayamqu.id", "karyawan{$number}@laukita.id"])->where('role', 'karyawan')->update([
                 'employee_type' => $type,
                 'job_title' => match ($type) {
                     'admin_pesanan' => 'Admin Pesanan dan Pembayaran',

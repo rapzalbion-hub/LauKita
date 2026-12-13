@@ -39,25 +39,25 @@
                 <p class="text-xs font-bold uppercase tracking-wider text-slate-500">Akses Cepat Akun Demo (Development)</p>
                 <div class="mt-2.5 grid grid-cols-2 gap-2 text-xs">
                     <button type="button"
-                            @click="document.getElementById('email').value='owner@ayamqu.id'; document.getElementById('password').value='password123';"
+                            @click="document.getElementById('email').value='owner@laukita.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
                         <span class="block font-bold text-forest-900">Owner</span>
                         <span class="text-[11px] text-slate-600">Akun Owner</span>
                     </button>
                     <button type="button"
-                            @click="document.getElementById('email').value='dapur@ayamqu.id'; document.getElementById('password').value='password123';"
+                            @click="document.getElementById('email').value='dapur@laukita.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
                         <span class="block font-bold text-forest-900">Juru Masak</span>
                         <span class="text-[11px] text-slate-600">Akun Dapur</span>
                     </button>
                     <button type="button"
-                            @click="document.getElementById('email').value='karyawan1@ayamqu.id'; document.getElementById('password').value='password123';"
+                            @click="document.getElementById('email').value='karyawan1@laukita.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
                         <span class="block font-bold text-forest-900">Karyawan 1 (Pembayaran)</span>
                         <span class="text-[11px] text-slate-600">Akun Karyawan</span>
                     </button>
                     <button type="button"
-                            @click="document.getElementById('email').value='pelanggan@ayamqu.id'; document.getElementById('password').value='password123';"
+                            @click="document.getElementById('email').value='pelanggan@laukita.id'; document.getElementById('password').value='password123';"
                             class="rounded-lg border border-slate-300 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-800 hover:bg-forest-50 hover:border-forest-700">
                         <span class="block font-bold text-forest-900">Pelanggan</span>
                         <span class="text-[11px] text-slate-600">Akun Pelanggan</span>
