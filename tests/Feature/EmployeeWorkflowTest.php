@@ -598,6 +598,121 @@ class EmployeeWorkflowTest extends TestCase
         $this->assertTrue($chef->notifications()->exists());
     }
 
+    public function test_chef_recipe_form_method_status_guards_qc_callout_and_ingredients_ux(): void
+    {
+        Storage::fake('public');
+        $chef = User::where('role', 'juru_masak')->firstOrFail();
+        $owner = User::where('role', 'owner')->firstOrFail();
+        $qcEmployee = User::where('employee_type', 'packing_qc')->firstOrFail();
+        $buyer = User::where('employee_type', 'pengadaan')->firstOrFail();
+        $paketA = Product::where('code', 'PKT-A')->firstOrFail();
+
+        // 1. Chef recipe proposal form MUST use POST (no spoofed PUT method) while Owner keeps PUT
+        $chefRecipeResponse = $this->actingAs($chef)->get(route('kitchen.recipes'));
+        $chefRecipeResponse->assertOk()
+            ->assertSee(route('kitchen.recipes.proposals.store', $paketA))
+            ->assertDontSee('<input type="hidden" name="_method" value="PUT">', false);
+
+        $this->actingAs($owner)->get(route('owner.recipes.index'))
+            ->assertOk()
+            ->assertSee('<input type="hidden" name="_method" value="PUT">', false);
+
+        // 2. Chef cannot change status of orders already delivered or awaiting DP
+        $deliveredOrder = $this->makeOrder('terkirim', [
+            'confirmed_at' => now(),
+            'paid_amount' => 50000,
+            'remaining_amount' => 50000,
+        ]);
+        $this->actingAs($chef)
+            ->post(route('kitchen.orders.status', $deliveredOrder), ['status' => 'dalam_produksi'])
+            ->assertSessionHasErrors('status');
+        $this->assertSame('terkirim', $deliveredOrder->fresh()->status);
+
+        // 3. QC rework note and pending purchase receipt banner + sidebar badge show on Kitchen Dashboard
+        $deliveryDate = now()->addDays(2)->toDateString();
+        $reworkOrder = $this->makeOrder('packing', [
+            'delivery_date' => $deliveryDate,
+            'confirmed_at' => now(),
+            'paid_amount' => 50000,
+            'remaining_amount' => 50000,
+            'total_boxes' => 20,
+        ]);
+        OrderItem::create([
+            'order_id' => $reworkOrder->id,
+            'product_id' => $paketA->id,
+            'product_name' => $paketA->name,
+            'unit' => 'box',
+            'counts_toward_box_capacity' => true,
+            'quantity' => 20,
+            'unit_price' => $paketA->price,
+            'subtotal' => 20 * (float) $paketA->price,
+            'recipe_snapshot' => [],
+        ]);
+
+        $this->actingAs($qcEmployee)->post(route('employee.quality-control.store', $reworkOrder), [
+            'decision' => 'rework',
+            'notes' => 'Sambal kurang 2 cup pada dus terakhir.',
+            'quantity_matches' => '1',
+            'package_matches' => '1',
+            'food_complete' => '0',
+            'packaging_clean' => '1',
+            'no_damaged_or_missing_food' => '0',
+        ])->assertRedirect();
+
+        $pendingPurchase = Purchase::create([
+            'purchase_number' => 'PUR-CHEF-001',
+            'purchase_date' => now()->toDateString(),
+            'purchased_by' => $buyer->id,
+            'total_amount' => 45000,
+            'payment_method' => 'tunai',
+            'receipt_photo_path' => 'receipts/nota-dapur.png',
+            'status' => 'awaiting_receipt',
+        ]);
+
+        $this->actingAs($chef)
+            ->get(route('kitchen.dashboard', ['date' => $deliveryDate]))
+            ->assertOk()
+            ->assertSee('belanja menunggu penerimaan')
+            ->assertSee('pembelian bahan menunggu konfirmasi penerimaan')
+            ->assertSee('Perlu Perbaikan QC')
+            ->assertSee('Sambal kurang 2 cup pada dus terakhir.');
+
+        // 4. Ingredients page shows receipt preview, daily checklist toggle for sufficient stock, and range guidance for shortages
+        $beras = Ingredient::where('sku', 'BHN-001')->firstOrFail();
+        $beras->update(['current_stock' => 0]);
+
+        $this->actingAs($chef)
+            ->get(route('kitchen.ingredients', ['period' => 7]))
+            ->assertOk()
+            ->assertSee($pendingPurchase->purchase_number)
+            ->assertSee('Lihat Foto Nota')
+            ->assertSee('Pilih tanggal spesifik di');
+
+        $this->actingAs($chef)
+            ->get(route('kitchen.ingredients', ['date' => $deliveryDate]))
+            ->assertOk()
+            ->assertSee('Tandai Siap')
+            ->assertSee('Tugaskan Belanja');
+
+        // 5. Chef read-only warehouse stock page shows all ingredients, filters low/empty stock, and blocks non-kitchen roles
+        $this->actingAs($chef)
+            ->get(route('kitchen.stock'))
+            ->assertOk()
+            ->assertSee('Stok Gudang Dapur')
+            ->assertSee('Mode Lihat Saja')
+            ->assertSee($beras->name)
+            ->assertSee('Habis');
+
+        $this->actingAs($chef)
+            ->get(route('kitchen.stock', ['status' => 'menipis', 'q' => $beras->sku]))
+            ->assertOk()
+            ->assertSee($beras->name);
+
+        $this->actingAs($buyer)
+            ->get(route('kitchen.stock'))
+            ->assertForbidden();
+    }
+
     private function makeOrder(string $status, array $overrides = []): Order
     {
         return Order::create(array_merge([

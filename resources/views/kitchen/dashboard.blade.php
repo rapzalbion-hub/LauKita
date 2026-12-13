@@ -26,6 +26,35 @@
 
     <div x-data="{ scheduleStatusLabel: @js(strtoupper(str_replace('_', ' ', $schedule->status))) }"
          x-init="$nextTick(() => { if (new URLSearchParams(window.location.search).get('focus') === 'checklist-dapur') scrollToDashboardSection('checklist-dapur') })">
+    @if(($pendingReceiptCount ?? 0) > 0 || ! empty($qcReworkNotesByOrder))
+        <div class="mb-4 space-y-3">
+            @if(($pendingReceiptCount ?? 0) > 0)
+                <div class="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between" role="status">
+                    <div class="flex items-start gap-2.5">
+                        <x-icon name="box" class="mt-0.5 h-5 w-5 shrink-0 text-amber-800" />
+                        <div class="min-w-0">
+                            <p class="text-sm font-extrabold text-amber-950">{{ $pendingReceiptCount }} pembelian bahan menunggu konfirmasi penerimaan</p>
+                            <p class="text-xs text-amber-900">Periksa nota belanja dan konfirmasi penerimaan di Rekap Bahan agar stok gudang diperbarui.</p>
+                        </div>
+                    </div>
+                    <a href="{{ route('kitchen.ingredients', ['date' => $date]) }}" class="btn-forest min-h-11 shrink-0 justify-center px-3.5 py-2 text-xs">
+                        Konfirmasi Penerimaan
+                    </a>
+                </div>
+            @endif
+
+            @if(! empty($qcReworkNotesByOrder))
+                <div class="flex items-start gap-2.5 rounded-2xl border border-red-300 bg-red-50 p-4" role="alert">
+                    <x-icon name="alert" class="mt-0.5 h-5 w-5 shrink-0 text-red-700" />
+                    <div class="min-w-0">
+                        <p class="text-sm font-extrabold text-red-950">{{ count($qcReworkNotesByOrder) }} pesanan dikembalikan dari QC untuk perbaikan</p>
+                        <p class="text-xs text-red-900">Periksa catatan perbaikan QC pada daftar pesanan di bawah, lalu lanjutkan ke tahap Packing setelah selesai diperbaiki.</p>
+                    </div>
+                </div>
+            @endif
+        </div>
+    @endif
+
     <!-- 3 Kartu Utama Produksi Dapur -->
     <div id="rekap-produksi" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div class="card-surface border-emerald-300 bg-emerald-50/70 p-5">
@@ -209,8 +238,13 @@
                 <h2 class="text-base font-extrabold text-slate-900">Daftar Pesanan ({{ $periodTitle }})</h2>
                 <div class="mt-4 space-y-3">
                     @forelse($recap['orders'] as $ord)
-                        <div class="rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div>
+                        @php
+                            $reworkInfo = $qcReworkNotesByOrder[$ord->id] ?? null;
+                            $canUpdateFromKitchen = in_array($ord->status, ['dp_diverifikasi', 'dalam_produksi', 'packing'], true);
+                            $qcPassed = $ord->qualityCheck && $ord->qualityCheck->result === 'passed' && $ord->qualityCheck->checked_at;
+                        @endphp
+                        <div class="rounded-xl border {{ $reworkInfo ? 'border-red-300 bg-red-50/40' : 'border-slate-200' }} p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
                                     <span class="text-sm font-extrabold text-slate-900">{{ $ord->order_number }}</span>
                                     <span class="text-xs font-bold text-slate-700">&bull; {{ $ord->customer_name }}</span>
@@ -223,18 +257,38 @@
                                 @if($ord->notes)
                                     <p class="mt-1 text-xs text-amber-900 font-medium">Catatan: {{ $ord->notes }}</p>
                                 @endif
+                                @if($reworkInfo)
+                                    <div class="mt-2 rounded-lg border border-red-300 bg-white px-3 py-2 text-xs text-red-950" role="alert">
+                                        <p class="font-extrabold">Perlu Perbaikan QC @if($reworkInfo['created_at']) ({{ $reworkInfo['created_at'] }} WIB) @endif</p>
+                                        <p class="mt-0.5 font-medium">{{ $reworkInfo['notes'] }}</p>
+                                    </div>
+                                @endif
                             </div>
 
-                            <form method="POST" action="{{ route('kitchen.orders.status', $ord->id) }}" class="flex items-center gap-2 shrink-0">
-                                @csrf
-                                <label for="k-status-{{ $ord->id }}" class="sr-only">Status Produksi</label>
-                                <select id="k-status-{{ $ord->id }}" name="status" class="input-catering py-1.5 text-xs">
-                                    <option value="dalam_produksi" @selected($ord->status === 'dalam_produksi')>Dalam Produksi</option>
-                                    <option value="packing" @selected($ord->status === 'packing')>Packing</option>
-                                    <option value="siap_dikirim" @selected($ord->status === 'siap_dikirim')>Siap Dikirim</option>
-                                </select>
-                                <button type="submit" class="btn-forest px-3 py-1.5 text-xs">Update</button>
-                            </form>
+                            @if($canUpdateFromKitchen)
+                                <form method="POST" action="{{ route('kitchen.orders.status', $ord->id) }}" class="flex items-center gap-2 shrink-0">
+                                    @csrf
+                                    <label for="k-status-{{ $ord->id }}" class="sr-only">Status Produksi</label>
+                                    <select id="k-status-{{ $ord->id }}" name="status" class="input-catering min-h-11 py-1.5 text-xs">
+                                        <option value="dalam_produksi" @selected($ord->status === 'dalam_produksi')>Dalam Produksi</option>
+                                        <option value="packing" @selected($ord->status === 'packing')>Packing (Siap Diperiksa QC)</option>
+                                        @if($qcPassed)
+                                            <option value="siap_dikirim" @selected($ord->status === 'siap_dikirim')>Siap Dikirim</option>
+                                        @endif
+                                    </select>
+                                    <button type="submit" class="btn-forest min-h-11 px-3 py-1.5 text-xs">Update</button>
+                                </form>
+                            @else
+                                <div class="shrink-0 rounded-lg border border-slate-200 bg-cream-50 px-3 py-2 text-xs font-semibold text-slate-700">
+                                    @if($ord->status === 'dikonfirmasi')
+                                        Menunggu verifikasi DP
+                                    @elseif(in_array($ord->status, ['siap_dikirim', 'dalam_pengiriman', 'terkirim', 'selesai'], true))
+                                        Tahap dapur selesai
+                                    @else
+                                        {{ $ord->status_label }}
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     @empty
                         <div class="py-6 text-center">

@@ -145,6 +145,7 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->grou
 Route::middleware(['auth', 'role:juru_masak|owner'])->prefix('kitchen')->name('kitchen.')->group(function () {
     Route::get('/dashboard', [KitchenController::class, 'dashboard'])->name('dashboard');
     Route::get('/ingredients', [KitchenController::class, 'ingredients'])->name('ingredients');
+    Route::get('/stock', [KitchenController::class, 'stock'])->name('stock');
     Route::get('/recipes', [KitchenController::class, 'recipes'])->name('recipes');
     Route::post('/recipes/{product}/proposals', [KitchenController::class, 'submitRecipeProposal'])
         ->middleware('role:juru_masak')

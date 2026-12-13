@@ -83,7 +83,7 @@
 
                     @if(!$selectedProduct->uses_rice)
                         <div class="mt-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs font-bold text-amber-950">
-                            Paket ini dikonfigurasi TANPA komponen nasi/beras (1 ekor ayam bakar utuh).
+                            Paket ini dikonfigurasi tanpa komponen nasi/beras.
                         </div>
                     @endif
 
@@ -129,7 +129,9 @@
 
                     <form method="POST" action="{{ $isChefRecipeView ? route($recipeProposalRoute, $selectedProduct->id) : route($recipeUpdateRoute ?? 'owner.recipes.update', $selectedProduct->id) }}" class="mt-4 space-y-4">
                         @csrf
-                        @method('PUT')
+                        @unless($isChefRecipeView)
+                            @method('PUT')
+                        @endunless
 
                         <div class="overflow-x-auto">
                             <table class="w-full text-sm">

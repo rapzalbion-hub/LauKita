@@ -17,27 +17,36 @@
 
     <div class="space-y-5">
         <section class="rounded-2xl border border-[#EADCCB] bg-white p-4 shadow-sm sm:p-5">
-            <div class="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase tracking-[.14em] text-[#8A5032]">Periode produksi</p>
-                    <h2 class="mt-1 text-xl font-bold text-[#402719]">{{ $periodLabel }}</h2>
-                    <p class="mt-1 text-sm text-[#8B8178]">{{ $recap['total_orders'] }} pesanan terkonfirmasi dalam periode ini</p>
+            <div class="flex flex-col gap-4 border-b border-[#F0E5D9] pb-4 lg:flex-row lg:items-center lg:justify-between">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-bold uppercase tracking-[.14em] text-[#8A5032]">Periode produksi</p>
+                    <h2 class="mt-1 text-lg font-bold leading-snug text-[#402719] sm:text-xl">{{ $periodLabel }}</h2>
+                    <p class="mt-0.5 text-xs text-[#70472F] sm:text-sm">{{ $recap['total_orders'] }} pesanan terkonfirmasi dalam periode ini</p>
                 </div>
-                <form method="GET" action="{{ route('kitchen.ingredients') }}" class="flex flex-wrap items-end gap-2">
-                    <label class="text-xs font-medium text-[#402719]">Tanggal mulai
-                        <input type="date" name="start_date" value="{{ $startDate }}" required class="input-catering mt-1 min-h-10 w-full sm:w-auto">
-                    </label>
-                    <label class="text-xs font-medium text-[#402719]">Tanggal akhir
-                        <input type="date" name="end_date" value="{{ $endDate }}" required min="{{ $startDate }}" class="input-catering mt-1 min-h-10 w-full sm:w-auto">
-                    </label>
-                    <button class="btn-forest min-h-10 px-4">Tampilkan</button>
-                    <div class="flex gap-1 rounded-xl border border-[#EADCCB] bg-[#FFF7EC] p-1" aria-label="Pilih periode cepat">
-                        @foreach([7 => '7 Hari Kedepan', 14 => '14 hari', 30 => '30 hari'] as $days => $label)
-                            <a href="{{ route('kitchen.ingredients', ['period' => $days]) }}" class="rounded-lg px-2.5 py-2 text-xs font-semibold {{ $selectedPeriod === $days && $startDate === $todayDate ? 'bg-[#D35400] text-white' : 'text-[#70472F] hover:bg-white' }}">{{ $label }}</a>
-                        @endforeach
-                    </div>
-                </form>
+
+                <div class="inline-flex w-full shrink-0 items-center gap-1 rounded-xl border border-[#EADCCB] bg-[#FFF7EC] p-1 sm:w-auto" role="group" aria-label="Pilih periode cepat">
+                    @foreach([7 => '7 Hari Kedepan', 14 => '14 hari', 30 => '30 hari'] as $days => $label)
+                        <a href="{{ route('kitchen.ingredients', ['period' => $days]) }}"
+                           class="inline-flex min-h-10 flex-1 items-center justify-center whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold transition-colors sm:flex-none {{ $selectedPeriod === $days && $startDate === $todayDate && $isRangeMode ? 'bg-[#8A5032] text-white shadow-sm' : 'text-[#70472F] hover:bg-white' }}">
+                            {{ $label }}
+                        </a>
+                    @endforeach
+                </div>
             </div>
+
+            <form method="GET" action="{{ route('kitchen.ingredients') }}" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
+                <div class="sm:col-span-5 lg:col-span-4">
+                    <label for="ing-start-date" class="mb-1.5 block text-xs font-semibold text-[#402719]">Tanggal mulai</label>
+                    <input id="ing-start-date" type="date" name="start_date" value="{{ $startDate }}" required class="input-catering min-h-11 w-full tabular-nums">
+                </div>
+                <div class="sm:col-span-5 lg:col-span-4">
+                    <label for="ing-end-date" class="mb-1.5 block text-xs font-semibold text-[#402719]">Tanggal akhir</label>
+                    <input id="ing-end-date" type="date" name="end_date" value="{{ $endDate }}" required min="{{ $startDate }}" class="input-catering min-h-11 w-full tabular-nums">
+                </div>
+                <div class="sm:col-span-2 lg:col-span-2">
+                    <button type="submit" class="btn-forest min-h-11 w-full justify-center px-4">Tampilkan</button>
+                </div>
+            </form>
         </section>
 
         <section class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5" aria-label="Ringkasan produksi">
@@ -61,8 +70,25 @@
                 <div class="mt-3 space-y-2">
                     @foreach($pendingPurchases as $purchase)
                         <div class="flex flex-col gap-3 rounded-xl border border-amber-200 bg-white p-3 sm:flex-row sm:items-center sm:justify-between">
-                            <div><p class="font-semibold text-[#402719]">{{ $purchase->purchase_number }} <span class="text-sm font-normal text-[#8B8178]">· {{ $purchase->buyer?->name }}</span></p><p class="text-xs text-[#8B8178]">{{ $purchase->items->map(fn ($item) => $item->ingredient?->name . ' ' . $formatQty($item->quantity) . ' ' . ($item->unit?->symbol ?? ''))->join(', ') }}</p></div>
-                            <form method="POST" action="{{ route('kitchen.purchases.receive', $purchase) }}" onsubmit="return confirm('Konfirmasi bahwa seluruh bahan pada nota ini sudah diterima?')">@csrf<button class="btn-forest min-h-10 px-3 text-xs">Konfirmasi diterima</button></form>
+                            <div class="min-w-0">
+                                <p class="font-semibold text-[#402719]">{{ $purchase->purchase_number }} <span class="text-sm font-normal text-[#8B8178]">&middot; {{ $purchase->buyer?->name }}</span></p>
+                                <p class="text-xs text-[#8B8178]">{{ $purchase->items->map(fn ($item) => $item->ingredient?->name . ' ' . $formatQty($item->quantity) . ' ' . ($item->unit?->symbol ?? $item->ingredient?->unit?->symbol ?? ''))->join(', ') }}</p>
+                            </div>
+                            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                                @if($purchase->receipt_photo_path)
+                                    <a href="{{ asset('storage/' . $purchase->receipt_photo_path) }}"
+                                       target="_blank"
+                                       rel="noopener noreferrer"
+                                       class="btn-neutral min-h-11 px-3 py-2 text-xs font-semibold">
+                                        <x-icon name="receipt" class="h-4 w-4" />
+                                        <span>Lihat Foto Nota</span>
+                                    </a>
+                                @endif
+                                <form method="POST" action="{{ route('kitchen.purchases.receive', $purchase) }}" onsubmit="return confirm('Konfirmasi bahwa seluruh bahan pada nota ini sudah diterima?')">
+                                    @csrf
+                                    <button type="submit" class="btn-forest min-h-11 px-3 py-2 text-xs">Konfirmasi diterima</button>
+                                </form>
+                            </div>
                         </div>
                     @endforeach
                 </div>
@@ -125,10 +151,50 @@
                                                 <p class="mt-2 text-xs text-[#8B8178]">{{ $state === 'menunggu_penerimaan' ? 'Nota diunggah; tunggu penerimaan.' : ($state === 'sudah_dibeli' ? 'Pembelian diterima.' : 'Tugas belanja telah diberikan.') }}</p>
                                             @else
                                                 <form method="POST" action="{{ route('kitchen.checklists.approve', $ing['checklist_id']) }}" class="mt-2 flex min-w-44 flex-col gap-2">@csrf
-                                                    <select name="assigned_buyer_id" class="input-catering min-h-9 w-full text-xs" required><option value="">Pilih petugas belanja</option>@foreach($procurementStaff as $staff)<option value="{{ $staff->id }}">{{ $staff->name }}</option>@endforeach</select>
-                                                    <button class="btn-forest min-h-9 px-2 text-xs" @disabled($procurementStaff->isEmpty())>Tugaskan Belanja</button>
+                                                    <label for="buyer-{{ $ing['checklist_id'] }}" class="sr-only">Pilih petugas belanja untuk {{ $ing['name'] }}</label>
+                                                    <select id="buyer-{{ $ing['checklist_id'] }}" name="assigned_buyer_id" class="input-catering min-h-11 w-full text-xs" required><option value="">Pilih petugas belanja</option>@foreach($procurementStaff as $staff)<option value="{{ $staff->id }}">{{ $staff->name }}</option>@endforeach</select>
+                                                    <button type="submit" class="btn-forest min-h-11 px-2 text-xs" @disabled($procurementStaff->isEmpty())>Tugaskan Belanja</button>
                                                 </form>
                                             @endif
+                                        @elseif($ing['shortage_quantity'] <= 0 && !empty($ing['checklist_id']))
+                                            <form method="POST"
+                                                  action="{{ route('kitchen.checklists.toggle', $ing['checklist_id']) }}"
+                                                  x-data="{
+                                                      checked: {{ !empty($ing['is_checked']) ? 'true' : 'false' }},
+                                                      busy: false,
+                                                      async toggle() {
+                                                          if (this.busy) return;
+                                                          const prev = this.checked;
+                                                          this.busy = true;
+                                                          this.checked = !prev;
+                                                          try {
+                                                              const res = await window.postChecklistJson('{{ route('kitchen.checklists.toggle', $ing['checklist_id']) }}');
+                                                              this.checked = !!res.is_checked;
+                                                              window.showDashboardToast(res.message || 'Checklist persiapan bahan diperbarui.');
+                                                          } catch (err) {
+                                                              this.checked = prev;
+                                                              window.showDashboardToast(err.message || 'Gagal memperbarui checklist bahan.', 'error');
+                                                          } finally {
+                                                              this.busy = false;
+                                                          }
+                                                      }
+                                                  }"
+                                                  @submit.prevent="toggle()"
+                                                  class="mt-2">
+                                                @csrf
+                                                <button type="submit"
+                                                        :disabled="busy"
+                                                        :aria-pressed="checked.toString()"
+                                                        class="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors"
+                                                        :class="checked ? 'border-emerald-400 bg-emerald-50 text-emerald-900' : 'border-[#EADCCB] bg-white text-[#402719] hover:bg-[#FFF7EC]'">
+                                                    <x-icon name="check-circle" class="h-4 w-4 shrink-0" />
+                                                    <span x-text="checked ? 'Siap Produksi' : 'Tandai Siap'">{{ !empty($ing['is_checked']) ? 'Siap Produksi' : 'Tandai Siap' }}</span>
+                                                </button>
+                                            </form>
+                                        @elseif($ing['shortage_quantity'] > 0 && empty($ing['checklist_id']))
+                                            <p class="mt-2 text-xs text-[#70472F]">
+                                                Pilih tanggal spesifik di <strong>Rencana produksi harian</strong> di bawah untuk menugaskan belanja.
+                                            </p>
                                         @endif
                                     </td>
                                 </tr>

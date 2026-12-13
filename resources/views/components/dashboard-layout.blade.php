@@ -28,9 +28,14 @@
         ['label' => 'Pengaturan', 'route' => 'owner.settings.index', 'active' => 'owner.settings.*', 'icon' => 'settings'],
     ];
 
+    $kitchenPendingReceiptBadge = $effectiveRole === 'juru_masak'
+        ? \App\Models\Purchase::where('status', 'awaiting_receipt')->count()
+        : 0;
+
     $kitchenNav = [
         ['label' => 'Dashboard Dapur', 'route' => 'kitchen.dashboard', 'active' => 'kitchen.dashboard', 'icon' => 'dashboard'],
-        ['label' => 'Rekap Bahan', 'route' => 'kitchen.ingredients', 'active' => 'kitchen.ingredients', 'icon' => 'box'],
+        ['label' => 'Rekap Bahan', 'route' => 'kitchen.ingredients', 'active' => 'kitchen.ingredients', 'icon' => 'box', 'badge' => $kitchenPendingReceiptBadge, 'badgeLabel' => 'belanja menunggu penerimaan'],
+        ['label' => 'Stok Gudang', 'route' => 'kitchen.stock', 'active' => 'kitchen.stock', 'icon' => 'package'],
         ['label' => 'Manajemen Resep', 'route' => 'kitchen.recipes', 'active' => 'kitchen.recipes*', 'icon' => 'receipt'],
         ['label' => 'Checklist Dapur', 'route' => 'kitchen.dashboard', 'active' => 'kitchen.dashboard', 'icon' => 'check-circle', 'target' => 'checklist-dapur'],
     ];
