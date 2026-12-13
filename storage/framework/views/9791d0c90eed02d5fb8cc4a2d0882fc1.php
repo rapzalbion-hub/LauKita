@@ -30,13 +30,17 @@
             </a>
 
             <a href="<?php echo e(route('employee.dashboard', ['date' => $todayDate, 'type' => $filterType])); ?>"
-               class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap <?php echo e(! $isRangeMode && ! $isAllDates && $selectedDate === $todayDate ? 'bg-forest-100 text-forest-900 border border-forest-300' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'); ?>">
+               class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap <?php echo e(! $isRangeMode && ! $isAllDates && ! $isOverdueMode && $selectedDate === $todayDate ? 'bg-forest-100 text-forest-900 border border-forest-300' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'); ?>">
                 Hari Ini
             </a>
 
             <a href="<?php echo e(route('employee.dashboard', ['date' => 'all', 'type' => $filterType])); ?>"
                class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap <?php echo e($isAllDates ? 'bg-forest-100 text-forest-900 border border-forest-300' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50'); ?>">
                 Semua
+            </a>
+            <a href="<?php echo e(route('employee.dashboard', ['date' => 'overdue', 'type' => $filterType])); ?>"
+               class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap <?php echo e($isOverdueMode ? 'bg-red-100 text-red-900 border border-red-300' : 'bg-white text-slate-700 border border-slate-300 hover:bg-red-50'); ?>">
+                Lewat Tenggat <span class="ml-1 rounded-full bg-red-100 px-1.5 py-0.5 text-red-800"><?php echo e($overdueTaskCount); ?></span>
             </a>
         </div>
      <?php $__env->endSlot(); ?>
@@ -82,6 +86,25 @@
         </div>
     </div>
 
+    <section aria-label="Fokus kerja" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <a href="<?php echo e(route('employee.dashboard', ['date' => $todayDate, 'type' => $filterType])); ?>"
+           class="card-surface flex min-h-[92px] items-center justify-between gap-4 border-l-4 border-l-terracotta-strong p-4 hover:bg-cream-50">
+            <span>
+                <span class="block text-sm font-bold text-dark-brown">Tugas hari ini</span>
+                <span class="mt-1 block text-xs text-slate-600">Jadwal <?php echo e(\Carbon\Carbon::parse($todayDate)->translatedFormat('d M Y')); ?></span>
+            </span>
+            <span class="text-2xl font-extrabold tabular-nums text-dark-brown"><?php echo e($todayTaskCount); ?></span>
+        </a>
+        <a href="<?php echo e(route('employee.dashboard', ['date' => 'overdue', 'type' => $filterType])); ?>"
+           class="card-surface flex min-h-[92px] items-center justify-between gap-4 border-l-4 <?php echo e($overdueTaskCount > 0 ? 'border-l-red-500' : 'border-l-emerald-600'); ?> p-4 hover:bg-cream-50">
+            <span>
+                <span class="block text-sm font-bold text-dark-brown">Lewat tenggat</span>
+                <span class="mt-1 block text-xs text-slate-600">Tugas terbuka yang melewati deadline</span>
+            </span>
+            <span class="text-2xl font-extrabold tabular-nums <?php echo e($overdueTaskCount > 0 ? 'text-red-700' : 'text-emerald-700'); ?>"><?php echo e($overdueTaskCount); ?></span>
+        </a>
+    </section>
+
     <!-- Strip Jadwal Tugas 7 Hari Kedepan -->
     <?php if(! empty($dailyTaskSummary)): ?>
         <section aria-label="Jadwal Tugas 7 Hari Kedepan" class="mt-4 card-surface p-4">
@@ -91,13 +114,13 @@
                 </h2>
                 <span class="text-xs font-semibold text-slate-600">Periode aktif: <strong><?php echo e($dateLabel); ?></strong></span>
             </div>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+            <div class="flex gap-2 overflow-x-auto pb-1">
                 <?php $__currentLoopData = $dailyTaskSummary; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $dayRow): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
                     <?php
-                        $isDayActive = ! $isRangeMode && ! $isAllDates && $selectedDate === $dayRow['date'];
+                        $isDayActive = ! $isRangeMode && ! $isAllDates && ! $isOverdueMode && $selectedDate === $dayRow['date'];
                     ?>
                     <a href="<?php echo e(route('employee.dashboard', ['date' => $dayRow['date'], 'type' => $filterType])); ?>"
-                       class="rounded-xl border px-3 py-2.5 text-left transition-colors min-h-[44px] <?php echo e($isDayActive ? 'border-forest-700 bg-forest-700 text-white shadow-sm' : ($dayRow['total_tasks'] > 0 ? 'border-sky-300 bg-sky-50/70 text-slate-900 hover:border-forest-700' : 'border-slate-200 bg-cream-50 text-slate-700 hover:border-slate-400')); ?>">
+                       class="min-w-[112px] flex-1 rounded-xl border px-3 py-2.5 text-left transition-colors min-h-[44px] <?php echo e($isDayActive ? 'border-forest-700 bg-forest-700 text-white shadow-sm' : ($dayRow['total_tasks'] > 0 ? 'border-sky-300 bg-sky-50/70 text-slate-900 hover:border-forest-700' : 'border-slate-200 bg-cream-50 text-slate-700 hover:border-slate-400')); ?>">
                         <span class="block text-[11px] font-bold <?php echo e($isDayActive ? 'text-emerald-100' : 'text-slate-600'); ?>"><?php echo e($dayRow['label']); ?></span>
                         <span class="mt-0.5 block text-sm font-extrabold tabular-nums"><?php echo e($dayRow['total_tasks']); ?> Tugas</span>
                         <span class="block text-[11px] font-semibold <?php echo e($isDayActive ? 'text-emerald-100' : 'text-sky-900'); ?>"><span x-text="dayPending['<?php echo e($dayRow['date']); ?>'] ?? <?php echo e($dayRow['pending_tasks']); ?>"><?php echo e($dayRow['pending_tasks']); ?></span> belum</span>
@@ -135,7 +158,20 @@
 
                 <div class="mt-4 space-y-3">
                     <?php $__empty_1 = true; $__currentLoopData = $tasks; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $task): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); $__empty_1 = false; ?>
-                        <div class="rounded-xl border p-4 transition-colors"
+                        <?php
+                            $taskIsClosed = in_array($task->status, ['selesai', 'terkirim', 'siap_dikirim'], true);
+                            $taskIsOverdue = ! $taskIsClosed && $task->deadline_at && $task->deadline_at->lt(now('Asia/Jakarta'));
+                            $taskStatusLabels = [
+                                'pending' => 'Belum dimulai',
+                                'dalam_proses' => 'Sedang dikerjakan',
+                                'selesai' => 'Selesai',
+                                'siap_dikirim' => 'Siap dikirim',
+                                'dalam_perjalanan' => 'Dalam perjalanan',
+                                'terkirim' => 'Terkirim',
+                                'bermasalah' => 'Perlu tindak lanjut',
+                            ];
+                        ?>
+                        <div class="rounded-xl border p-4 transition-colors <?php echo e($taskIsOverdue ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-white'); ?>"
                              x-data="{
                                  openDetail: false,
                                  status: <?php echo \Illuminate\Support\Js::from($task->status)->toHtml() ?>,
@@ -215,6 +251,10 @@
                                         </h3>
                                         <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                                             <span class="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-800"><?php echo e(\App\Models\EmployeeTask::taskTypes()[$task->task_type] ?? $task->task_type); ?></span>
+                                            <span class="rounded-full px-2 py-0.5 font-bold <?php echo e($taskIsClosed ? 'bg-emerald-100 text-emerald-800' : ($task->status === 'dalam_proses' || $task->status === 'dalam_perjalanan' ? 'bg-blue-100 text-blue-800' : ($taskIsOverdue || $task->status === 'bermasalah' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900'))); ?>"><?php echo e($taskStatusLabels[$task->status] ?? str_replace('_', ' ', $task->status)); ?></span>
+                                            <?php if($taskIsOverdue): ?>
+                                                <span class="rounded-full bg-red-100 px-2 py-0.5 font-bold text-red-800">Terlambat</span>
+                                            <?php endif; ?>
                                             <?php if($task->task_date): ?>
                                                 <span>Tanggal: <strong><?php echo e($task->task_date->translatedFormat('d M Y')); ?></strong></span>
                                             <?php endif; ?>
@@ -223,11 +263,71 @@
                                             <?php endif; ?>
                                             <span>Prioritas: <strong class="uppercase"><?php echo e($task->priority); ?></strong></span>
                                             <?php if($task->deadline_at): ?>
-                                                <span>Deadline: <strong><?php echo e($task->deadline_at->format('H:i')); ?> WIB</strong></span>
+                                                <span>Deadline: <strong><?php echo e($task->deadline_at->timezone('Asia/Jakarta')->translatedFormat('d M, H:i')); ?> WIB</strong></span>
                                             <?php endif; ?>
                                         </div>
                                         <?php if($task->description): ?>
                                             <p class="mt-1 text-xs text-slate-600"><?php echo e($task->description); ?></p>
+                                        <?php endif; ?>
+                                        <?php if($task->employee_notes): ?>
+                                            <p class="mt-2 text-xs text-slate-700"><strong>Catatan terakhir:</strong> <?php echo e($task->employee_notes); ?></p>
+                                        <?php endif; ?>
+                                        <?php if($task->order): ?>
+                                            <div class="mt-3 rounded-lg border border-forest-200 bg-cream-50 p-3 text-xs text-slate-700">
+                                                <p class="font-bold text-dark-brown">Pesanan <?php echo e($task->order->order_number); ?> · <?php echo e($task->order->customer_name); ?></p>
+                                                <?php if($task->order->items->isNotEmpty()): ?>
+                                                    <ul class="mt-1 space-y-0.5">
+                                                        <?php $__currentLoopData = $task->order->items->take(5); $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $orderItem): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                                            <li><?php echo e($orderItem->product_name); ?> · <?php echo e($orderItem->quantity); ?> <?php echo e($orderItem->unit); ?></li>
+                                                        <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                                        <?php if($task->order->items->count() > 5): ?>
+                                                            <li class="font-medium text-slate-500">dan <?php echo e($task->order->items->count() - 5); ?> item lainnya</li>
+                                                        <?php endif; ?>
+                                                    </ul>
+                                                <?php endif; ?>
+                                                <?php if($task->task_type === 'pengiriman'): ?>
+                                                    <p class="mt-2">Alamat: <?php echo e($task->order->delivery_address); ?></p>
+                                                    <p>Kontak: <?php echo e($task->order->customer_whatsapp); ?></p>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endif; ?>
+                                        <?php if($task->attachments->isNotEmpty()): ?>
+                                            <div class="mt-3">
+                                                <p class="text-xs font-bold text-slate-700">Bukti yang sudah diunggah</p>
+                                                <ul class="mt-1 flex flex-wrap gap-2">
+                                                    <?php $__currentLoopData = $task->attachments; $__env->addLoop($__currentLoopData); foreach($__currentLoopData as $attachment): $__env->incrementLoopIndices(); $loop = $__env->getLastLoop(); ?>
+                                                        <li>
+                                                            <a href="<?php echo e(\Illuminate\Support\Facades\Storage::url($attachment->file_path)); ?>" target="_blank" rel="noopener" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-forest-200 bg-white px-3 text-xs font-semibold text-forest-800 underline-offset-2 hover:underline">
+                                                                <?php if (isset($component)) { $__componentOriginalce262628e3a8d44dc38fd1f3965181bc = $component; } ?>
+<?php if (isset($attributes)) { $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc = $attributes; } ?>
+<?php $component = Illuminate\View\AnonymousComponent::resolve(['view' => 'components.icon','data' => ['name' => 'receipt','class' => 'h-4 w-4']] + (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag ? (array) $attributes->getIterator() : [])); ?>
+<?php $component->withName('icon'); ?>
+<?php if ($component->shouldRender()): ?>
+<?php $__env->startComponent($component->resolveView(), $component->data()); ?>
+<?php if (isset($attributes) && $attributes instanceof Illuminate\View\ComponentAttributeBag && $constructor = (new ReflectionClass(Illuminate\View\AnonymousComponent::class))->getConstructor()): ?>
+<?php $attributes = $attributes->except(collect($constructor->getParameters())->map->getName()->all()); ?>
+<?php endif; ?>
+<?php $component->withAttributes(['name' => 'receipt','class' => 'h-4 w-4']); ?>
+<?php echo $__env->renderComponent(); ?>
+<?php endif; ?>
+<?php if (isset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $attributes = $__attributesOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__attributesOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+<?php if (isset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc)): ?>
+<?php $component = $__componentOriginalce262628e3a8d44dc38fd1f3965181bc; ?>
+<?php unset($__componentOriginalce262628e3a8d44dc38fd1f3965181bc); ?>
+<?php endif; ?>
+                                                                <?php echo e($attachment->file_name ?: 'Lihat bukti'); ?>
+
+                                                            </a>
+                                                            <?php if($attachment->caption): ?>
+                                                                <span class="ml-1 text-xs text-slate-600"><?php echo e($attachment->caption); ?></span>
+                                                            <?php endif; ?>
+                                                        </li>
+                                                    <?php endforeach; $__env->popLoop(); $loop = $__env->getLastLoop(); ?>
+                                                </ul>
+                                            </div>
                                         <?php endif; ?>
                                     </div>
                                 </div>

@@ -21,13 +21,17 @@
             </a>
 
             <a href="{{ route('employee.dashboard', ['date' => $todayDate, 'type' => $filterType]) }}"
-               class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap {{ ! $isRangeMode && ! $isAllDates && $selectedDate === $todayDate ? 'bg-forest-100 text-forest-900 border border-forest-300' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50' }}">
+               class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap {{ ! $isRangeMode && ! $isAllDates && ! $isOverdueMode && $selectedDate === $todayDate ? 'bg-forest-100 text-forest-900 border border-forest-300' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50' }}">
                 Hari Ini
             </a>
 
             <a href="{{ route('employee.dashboard', ['date' => 'all', 'type' => $filterType]) }}"
                class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap {{ $isAllDates ? 'bg-forest-100 text-forest-900 border border-forest-300' : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-50' }}">
                 Semua
+            </a>
+            <a href="{{ route('employee.dashboard', ['date' => 'overdue', 'type' => $filterType]) }}"
+               class="inline-flex items-center justify-center rounded-lg px-3 py-2 text-xs font-bold min-h-[44px] whitespace-nowrap {{ $isOverdueMode ? 'bg-red-100 text-red-900 border border-red-300' : 'bg-white text-slate-700 border border-slate-300 hover:bg-red-50' }}">
+                Lewat Tenggat <span class="ml-1 rounded-full bg-red-100 px-1.5 py-0.5 text-red-800">{{ $overdueTaskCount }}</span>
             </a>
         </div>
     </x-slot:headerActions>
@@ -73,6 +77,25 @@
         </div>
     </div>
 
+    <section aria-label="Fokus kerja" class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <a href="{{ route('employee.dashboard', ['date' => $todayDate, 'type' => $filterType]) }}"
+           class="card-surface flex min-h-[92px] items-center justify-between gap-4 border-l-4 border-l-terracotta-strong p-4 hover:bg-cream-50">
+            <span>
+                <span class="block text-sm font-bold text-dark-brown">Tugas hari ini</span>
+                <span class="mt-1 block text-xs text-slate-600">Jadwal {{ \Carbon\Carbon::parse($todayDate)->translatedFormat('d M Y') }}</span>
+            </span>
+            <span class="text-2xl font-extrabold tabular-nums text-dark-brown">{{ $todayTaskCount }}</span>
+        </a>
+        <a href="{{ route('employee.dashboard', ['date' => 'overdue', 'type' => $filterType]) }}"
+           class="card-surface flex min-h-[92px] items-center justify-between gap-4 border-l-4 {{ $overdueTaskCount > 0 ? 'border-l-red-500' : 'border-l-emerald-600' }} p-4 hover:bg-cream-50">
+            <span>
+                <span class="block text-sm font-bold text-dark-brown">Lewat tenggat</span>
+                <span class="mt-1 block text-xs text-slate-600">Tugas terbuka yang melewati deadline</span>
+            </span>
+            <span class="text-2xl font-extrabold tabular-nums {{ $overdueTaskCount > 0 ? 'text-red-700' : 'text-emerald-700' }}">{{ $overdueTaskCount }}</span>
+        </a>
+    </section>
+
     <!-- Strip Jadwal Tugas 7 Hari Kedepan -->
     @if(! empty($dailyTaskSummary))
         <section aria-label="Jadwal Tugas 7 Hari Kedepan" class="mt-4 card-surface p-4">
@@ -82,13 +105,13 @@
                 </h2>
                 <span class="text-xs font-semibold text-slate-600">Periode aktif: <strong>{{ $dateLabel }}</strong></span>
             </div>
-            <div class="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+            <div class="flex gap-2 overflow-x-auto pb-1">
                 @foreach($dailyTaskSummary as $dayRow)
                     @php
-                        $isDayActive = ! $isRangeMode && ! $isAllDates && $selectedDate === $dayRow['date'];
+                        $isDayActive = ! $isRangeMode && ! $isAllDates && ! $isOverdueMode && $selectedDate === $dayRow['date'];
                     @endphp
                     <a href="{{ route('employee.dashboard', ['date' => $dayRow['date'], 'type' => $filterType]) }}"
-                       class="rounded-xl border px-3 py-2.5 text-left transition-colors min-h-[44px] {{ $isDayActive ? 'border-forest-700 bg-forest-700 text-white shadow-sm' : ($dayRow['total_tasks'] > 0 ? 'border-sky-300 bg-sky-50/70 text-slate-900 hover:border-forest-700' : 'border-slate-200 bg-cream-50 text-slate-700 hover:border-slate-400') }}">
+                       class="min-w-[112px] flex-1 rounded-xl border px-3 py-2.5 text-left transition-colors min-h-[44px] {{ $isDayActive ? 'border-forest-700 bg-forest-700 text-white shadow-sm' : ($dayRow['total_tasks'] > 0 ? 'border-sky-300 bg-sky-50/70 text-slate-900 hover:border-forest-700' : 'border-slate-200 bg-cream-50 text-slate-700 hover:border-slate-400') }}">
                         <span class="block text-[11px] font-bold {{ $isDayActive ? 'text-emerald-100' : 'text-slate-600' }}">{{ $dayRow['label'] }}</span>
                         <span class="mt-0.5 block text-sm font-extrabold tabular-nums">{{ $dayRow['total_tasks'] }} Tugas</span>
                         <span class="block text-[11px] font-semibold {{ $isDayActive ? 'text-emerald-100' : 'text-sky-900' }}"><span x-text="dayPending['{{ $dayRow['date'] }}'] ?? {{ $dayRow['pending_tasks'] }}">{{ $dayRow['pending_tasks'] }}</span> belum</span>
@@ -125,7 +148,20 @@
 
                 <div class="mt-4 space-y-3">
                     @forelse($tasks as $task)
-                        <div class="rounded-xl border p-4 transition-colors"
+                        @php
+                            $taskIsClosed = in_array($task->status, ['selesai', 'terkirim', 'siap_dikirim'], true);
+                            $taskIsOverdue = ! $taskIsClosed && $task->deadline_at && $task->deadline_at->lt(now('Asia/Jakarta'));
+                            $taskStatusLabels = [
+                                'pending' => 'Belum dimulai',
+                                'dalam_proses' => 'Sedang dikerjakan',
+                                'selesai' => 'Selesai',
+                                'siap_dikirim' => 'Siap dikirim',
+                                'dalam_perjalanan' => 'Dalam perjalanan',
+                                'terkirim' => 'Terkirim',
+                                'bermasalah' => 'Perlu tindak lanjut',
+                            ];
+                        @endphp
+                        <div class="rounded-xl border p-4 transition-colors {{ $taskIsOverdue ? 'border-red-300 bg-red-50/40' : 'border-slate-200 bg-white' }}"
                              x-data="{
                                  openDetail: false,
                                  status: @js($task->status),
@@ -185,6 +221,10 @@
                                         </h3>
                                         <div class="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-600">
                                             <span class="rounded bg-slate-100 px-2 py-0.5 font-bold text-slate-800">{{ \App\Models\EmployeeTask::taskTypes()[$task->task_type] ?? $task->task_type }}</span>
+                                            <span class="rounded-full px-2 py-0.5 font-bold {{ $taskIsClosed ? 'bg-emerald-100 text-emerald-800' : ($task->status === 'dalam_proses' || $task->status === 'dalam_perjalanan' ? 'bg-blue-100 text-blue-800' : ($taskIsOverdue || $task->status === 'bermasalah' ? 'bg-red-100 text-red-800' : 'bg-amber-100 text-amber-900')) }}">{{ $taskStatusLabels[$task->status] ?? str_replace('_', ' ', $task->status) }}</span>
+                                            @if($taskIsOverdue)
+                                                <span class="rounded-full bg-red-100 px-2 py-0.5 font-bold text-red-800">Terlambat</span>
+                                            @endif
                                             @if($task->task_date)
                                                 <span>Tanggal: <strong>{{ $task->task_date->translatedFormat('d M Y') }}</strong></span>
                                             @endif
@@ -193,11 +233,51 @@
                                             @endif
                                             <span>Prioritas: <strong class="uppercase">{{ $task->priority }}</strong></span>
                                             @if($task->deadline_at)
-                                                <span>Deadline: <strong>{{ $task->deadline_at->format('H:i') }} WIB</strong></span>
+                                                <span>Deadline: <strong>{{ $task->deadline_at->timezone('Asia/Jakarta')->translatedFormat('d M, H:i') }} WIB</strong></span>
                                             @endif
                                         </div>
                                         @if($task->description)
                                             <p class="mt-1 text-xs text-slate-600">{{ $task->description }}</p>
+                                        @endif
+                                        @if($task->employee_notes)
+                                            <p class="mt-2 text-xs text-slate-700"><strong>Catatan terakhir:</strong> {{ $task->employee_notes }}</p>
+                                        @endif
+                                        @if($task->order)
+                                            <div class="mt-3 rounded-lg border border-forest-200 bg-cream-50 p-3 text-xs text-slate-700">
+                                                <p class="font-bold text-dark-brown">Pesanan {{ $task->order->order_number }} · {{ $task->order->customer_name }}</p>
+                                                @if($task->order->items->isNotEmpty())
+                                                    <ul class="mt-1 space-y-0.5">
+                                                        @foreach($task->order->items->take(5) as $orderItem)
+                                                            <li>{{ $orderItem->product_name }} · {{ $orderItem->quantity }} {{ $orderItem->unit }}</li>
+                                                        @endforeach
+                                                        @if($task->order->items->count() > 5)
+                                                            <li class="font-medium text-slate-500">dan {{ $task->order->items->count() - 5 }} item lainnya</li>
+                                                        @endif
+                                                    </ul>
+                                                @endif
+                                                @if($task->task_type === 'pengiriman')
+                                                    <p class="mt-2">Alamat: {{ $task->order->delivery_address }}</p>
+                                                    <p>Kontak: {{ $task->order->customer_whatsapp }}</p>
+                                                @endif
+                                            </div>
+                                        @endif
+                                        @if($task->attachments->isNotEmpty())
+                                            <div class="mt-3">
+                                                <p class="text-xs font-bold text-slate-700">Bukti yang sudah diunggah</p>
+                                                <ul class="mt-1 flex flex-wrap gap-2">
+                                                    @foreach($task->attachments as $attachment)
+                                                        <li>
+                                                            <a href="{{ \Illuminate\Support\Facades\Storage::url($attachment->file_path) }}" target="_blank" rel="noopener" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-forest-200 bg-white px-3 text-xs font-semibold text-forest-800 underline-offset-2 hover:underline">
+                                                                <x-icon name="receipt" class="h-4 w-4" />
+                                                                {{ $attachment->file_name ?: 'Lihat bukti' }}
+                                                            </a>
+                                                            @if($attachment->caption)
+                                                                <span class="ml-1 text-xs text-slate-600">{{ $attachment->caption }}</span>
+                                                            @endif
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            </div>
                                         @endif
                                     </div>
                                 </div>

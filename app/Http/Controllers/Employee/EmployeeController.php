@@ -32,14 +32,15 @@ class EmployeeController extends Controller
         $filterType = $request->query('type', 'semua');
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
         $todayDate = $today->toDateString();
-        $rangeEnd = $today->copy()->addDays(7);
+        $rangeEnd = $today->copy()->addDays(6);
         $rangeEndDate = $rangeEnd->toDateString();
         $dateParam = $request->query('date');
 
         $isAllDates = ($dateParam === 'all');
+        $isOverdueMode = ($dateParam === 'overdue');
         $isRangeMode = empty($dateParam) || $dateParam === '7days';
 
-        if ($isAllDates || $isRangeMode) {
+        if ($isAllDates || $isOverdueMode || $isRangeMode) {
             $selectedDate = $todayDate;
         } else {
             try {
@@ -56,7 +57,7 @@ class EmployeeController extends Controller
 
         // Ringkasan tugas 7 hari kedepan untuk strip klik cepat tanggal
         $dailyTaskSummary = [];
-        for ($i = 0; $i <= 7; $i++) {
+        for ($i = 0; $i < 7; $i++) {
             $dayCarbon = $today->copy()->addDays($i);
             $dayStr = $dayCarbon->toDateString();
             $dayQuery = (clone $baseQuery)->whereDate('task_date', $dayStr);
@@ -68,13 +69,29 @@ class EmployeeController extends Controller
                 'date' => $dayStr,
                 'label' => $dayCarbon->translatedFormat('D, d M'),
                 'total_tasks' => $dayTasks->count(),
-                'pending_tasks' => $dayTasks->where('status', '!=', 'selesai')->count(),
+                'pending_tasks' => $dayTasks->whereNotIn('status', ['selesai', 'terkirim', 'siap_dikirim'])->count(),
             ];
         }
 
+        $todayTasksQuery = (clone $baseQuery)->whereDate('task_date', $todayDate);
+        $overdueTasksQuery = (clone $baseQuery)
+            ->whereNotNull('deadline_at')
+            ->where('deadline_at', '<', Carbon::now('Asia/Jakarta'))
+            ->whereNotIn('status', ['selesai', 'terkirim', 'siap_dikirim']);
+        if ($filterType && $filterType !== 'semua') {
+            $todayTasksQuery->where('task_type', $filterType);
+            $overdueTasksQuery->where('task_type', $filterType);
+        }
+        $todayTaskCount = $todayTasksQuery->count();
+        $overdueTaskCount = $overdueTasksQuery->count();
+
         $tasksQuery = clone $baseQuery;
 
-        if ($isRangeMode) {
+        if ($isOverdueMode) {
+            $tasksQuery->whereNotNull('deadline_at')
+                ->where('deadline_at', '<', Carbon::now('Asia/Jakarta'))
+                ->whereNotIn('status', ['selesai', 'terkirim', 'siap_dikirim']);
+        } elseif ($isRangeMode) {
             $tasksQuery->whereDate('task_date', '>=', $todayDate)
                 ->whereDate('task_date', '<=', $rangeEndDate);
         } elseif (! $isAllDates) {
@@ -91,7 +108,7 @@ class EmployeeController extends Controller
             ->get();
 
         $totalTasks = $tasks->count();
-        $completedTasks = $tasks->where('status', 'selesai')->count();
+        $completedTasks = $tasks->whereIn('status', ['selesai', 'terkirim', 'siap_dikirim'])->count();
         $pendingTasks = $totalTasks - $completedTasks;
 
         $suppliers = $user->isEmployeeType('pengadaan') || $user->isOwner()
@@ -108,7 +125,11 @@ class EmployeeController extends Controller
         $formattedSelectedDate = Carbon::parse($selectedDate, 'Asia/Jakarta')->translatedFormat('d M Y');
         $rangeFormatted = $today->translatedFormat('d M') . ' - ' . $rangeEnd->translatedFormat('d M Y');
 
-        if ($isRangeMode) {
+        if ($isOverdueMode) {
+            $pageTitle = 'Tugas Lewat Tenggat';
+            $dateLabel = 'Belum selesai dan melewati deadline';
+            $dateQueryVal = 'overdue';
+        } elseif ($isRangeMode) {
             $pageTitle = 'Tugas 7 Hari Kedepan';
             $dateLabel = "7 Hari Kedepan ({$rangeFormatted})";
             $dateQueryVal = '7days';
@@ -127,12 +148,15 @@ class EmployeeController extends Controller
             'totalTasks' => $totalTasks,
             'completedTasks' => $completedTasks,
             'pendingTasks' => $pendingTasks,
+            'todayTaskCount' => $todayTaskCount,
+            'overdueTaskCount' => $overdueTaskCount,
             'filterType' => $filterType ?: 'semua',
             'date' => $dateQueryVal,
             'selectedDate' => $selectedDate,
             'todayDate' => $todayDate,
             'isRangeMode' => $isRangeMode,
             'isAllDates' => $isAllDates,
+            'isOverdueMode' => $isOverdueMode,
             'dateLabel' => $dateLabel,
             'pageTitle' => $pageTitle,
             'dailyTaskSummary' => $dailyTaskSummary,
