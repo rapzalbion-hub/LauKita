@@ -6,10 +6,12 @@ use App\Models\AuditLog;
 use App\Models\DailyIngredientChecklist;
 use App\Models\EmployeeTask;
 use App\Models\Ingredient;
+use App\Models\IngredientUnit;
 use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\ProductRecipe;
 use App\Models\UnitConversion;
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 class IngredientCalculationService
@@ -22,14 +24,7 @@ class IngredientCalculationService
             ->whereDate('delivery_date', $date);
 
         if ($onlyConfirmed) {
-            $ordersQuery->whereIn('status', [
-                'dp_diverifikasi',
-                'dalam_produksi',
-                'packing',
-                'siap_dikirim',
-                'dalam_pengiriman',
-                'selesai',
-            ])->whereNotNull('confirmed_at');
+            $ordersQuery->whereIn('status', self::CONFIRMED_STATUSES)->whereNotNull('confirmed_at');
         } else {
             $ordersQuery->whereNotIn('status', ['dibatalkan', 'ditolak']);
         }
@@ -42,6 +37,8 @@ class IngredientCalculationService
 
         $productSummary = [];
         $ingredientTotals = [];
+        $recipeBreakdown = [];
+        $ingredientCache = [];
 
         foreach ($orders as $order) {
             foreach ($order->items as $item) {
@@ -63,15 +60,15 @@ class IngredientCalculationService
                 }
                 $productSummary[$pKey]['quantity'] += (int) $item->quantity;
 
-                foreach ($product->recipes as $recipe) {
-                    $ingredient = $recipe->ingredient;
+                foreach ($this->recipeInputs($order, $item, $ingredientCache) as $recipe) {
+                    $ingredient = $recipe['ingredient'];
                     if (! $ingredient) {
                         continue;
                     }
 
                     $convertedPerUnit = UnitConversion::convert(
-                        (float) $recipe->quantity,
-                        $recipe->ingredient_unit_id ?: $ingredient->ingredient_unit_id,
+                        (float) $recipe['quantity'],
+                        $recipe['ingredient_unit_id'] ?: $ingredient->ingredient_unit_id,
                         $ingredient->ingredient_unit_id
                     );
 
@@ -96,6 +93,19 @@ class IngredientCalculationService
                         $ingredientTotals[$ingId]['required_quantity'] + $needed,
                         3
                     );
+                    $recipeBreakdown[$ingId][$pKey] ??= [
+                        'product_id' => $product->id,
+                        'product_name' => $item->product_name ?: $product->name,
+                        'product_unit' => $product->unit,
+                        'quantity' => 0,
+                        'recipe_per_unit' => $convertedPerUnit,
+                        'recipe_unit' => $ingredient->unit?->symbol ?? 'unit',
+                        'required_quantity' => 0.0,
+                        'order_ids' => [],
+                    ];
+                    $recipeBreakdown[$ingId][$pKey]['quantity'] += (int) $item->quantity;
+                    $recipeBreakdown[$ingId][$pKey]['required_quantity'] = round($recipeBreakdown[$ingId][$pKey]['required_quantity'] + $needed, 3);
+                    $recipeBreakdown[$ingId][$pKey]['order_ids'][$order->id] = true;
                 }
             }
         }
@@ -155,6 +165,12 @@ class IngredientCalculationService
                 'assigned_buyer_id' => $checklist->assigned_buyer_id,
                 'assigned_buyer_name' => $checklist->assignedBuyer?->name,
                 'estimated_purchase_cost' => round($shortage * $row['unit_price'], 2),
+                'recipe_breakdown' => array_map(function ($use) {
+                    $use['orders_count'] = count($use['order_ids']);
+                    unset($use['order_ids']);
+
+                    return $use;
+                }, array_values($recipeBreakdown[$ingId] ?? [])),
             ];
         }
 
@@ -169,7 +185,12 @@ class IngredientCalculationService
         ];
     }
 
-    public function calculateForDateRange(string $startDateStr, string $endDateStr, bool $onlyConfirmed = false): array
+    private const CONFIRMED_STATUSES = [
+        'dp_diverifikasi', 'dikonfirmasi', 'dalam_produksi', 'packing',
+        'siap_dikirim', 'dalam_pengiriman', 'terkirim', 'selesai',
+    ];
+
+    public function calculateForDateRange(string $startDateStr, string $endDateStr, bool $onlyConfirmed = true): array
     {
         $startDate = Carbon::parse($startDateStr, 'Asia/Jakarta')->toDateString();
         $endDate = Carbon::parse($endDateStr, 'Asia/Jakarta')->toDateString();
@@ -179,15 +200,7 @@ class IngredientCalculationService
             ->whereDate('delivery_date', '<=', $endDate);
 
         if ($onlyConfirmed) {
-            $ordersQuery->whereIn('status', [
-                'dp_diverifikasi',
-                'dikonfirmasi',
-                'dalam_produksi',
-                'packing',
-                'siap_dikirim',
-                'dalam_pengiriman',
-                'selesai',
-            ]);
+            $ordersQuery->whereIn('status', self::CONFIRMED_STATUSES)->whereNotNull('confirmed_at');
         } else {
             $ordersQuery->whereNotIn('status', ['dibatalkan', 'ditolak']);
         }
@@ -200,7 +213,9 @@ class IngredientCalculationService
 
         $productSummary = [];
         $ingredientTotals = [];
+        $recipeBreakdown = [];
         $dailyBreakdown = [];
+        $ingredientCache = [];
 
         $cursor = Carbon::parse($startDate, 'Asia/Jakarta');
         $endCursor = Carbon::parse($endDate, 'Asia/Jakarta');
@@ -212,6 +227,7 @@ class IngredientCalculationService
                 'orders_count' => 0,
                 'total_boxes' => 0,
                 'total_tumpeng' => 0,
+                'ingredients' => [],
             ];
             $cursor->addDay();
         }
@@ -243,15 +259,15 @@ class IngredientCalculationService
                 }
                 $productSummary[$pKey]['quantity'] += (int) $item->quantity;
 
-                foreach ($product->recipes as $recipe) {
-                    $ingredient = $recipe->ingredient;
+                foreach ($this->recipeInputs($order, $item, $ingredientCache) as $recipe) {
+                    $ingredient = $recipe['ingredient'];
                     if (! $ingredient) {
                         continue;
                     }
 
                     $convertedPerUnit = UnitConversion::convert(
-                        (float) $recipe->quantity,
-                        $recipe->ingredient_unit_id ?: $ingredient->ingredient_unit_id,
+                        (float) $recipe['quantity'],
+                        $recipe['ingredient_unit_id'] ?: $ingredient->ingredient_unit_id,
                         $ingredient->ingredient_unit_id
                     );
 
@@ -276,6 +292,28 @@ class IngredientCalculationService
                         $ingredientTotals[$ingId]['required_quantity'] + $needed,
                         3
                     );
+                    $recipeBreakdown[$ingId][$pKey] ??= [
+                        'product_id' => $product->id,
+                        'product_name' => $item->product_name ?: $product->name,
+                        'product_unit' => $product->unit,
+                        'quantity' => 0,
+                        'recipe_per_unit' => $convertedPerUnit,
+                        'recipe_unit' => $ingredient->unit?->symbol ?? 'unit',
+                        'required_quantity' => 0.0,
+                        'order_ids' => [],
+                    ];
+                    $recipeBreakdown[$ingId][$pKey]['quantity'] += (int) $item->quantity;
+                    $recipeBreakdown[$ingId][$pKey]['required_quantity'] = round($recipeBreakdown[$ingId][$pKey]['required_quantity'] + $needed, 3);
+                    $recipeBreakdown[$ingId][$pKey]['order_ids'][$order->id] = true;
+                    if (isset($dailyBreakdown[$dKey])) {
+                        $dailyBreakdown[$dKey]['ingredients'][$ingId] ??= [
+                            'ingredient_id' => $ingId,
+                            'name' => $ingredient->name,
+                            'unit' => $ingredient->unit?->symbol ?? 'unit',
+                            'required_quantity' => 0.0,
+                        ];
+                        $dailyBreakdown[$dKey]['ingredients'][$ingId]['required_quantity'] = round($dailyBreakdown[$dKey]['ingredients'][$ingId]['required_quantity'] + $needed, 3);
+                    }
                 }
             }
         }
@@ -304,6 +342,12 @@ class IngredientCalculationService
                 'assigned_buyer_id' => null,
                 'assigned_buyer_name' => null,
                 'estimated_purchase_cost' => round($shortage * $row['unit_price'], 2),
+                'recipe_breakdown' => array_map(function ($use) {
+                    $use['orders_count'] = count($use['order_ids']);
+                    unset($use['order_ids']);
+
+                    return $use;
+                }, array_values($recipeBreakdown[$ingId] ?? [])),
             ];
         }
 
@@ -317,7 +361,11 @@ class IngredientCalculationService
             'orders' => $orders,
             'product_summary' => array_values($productSummary),
             'ingredients' => array_values($requirements),
-            'daily_breakdown' => array_values($dailyBreakdown),
+            'daily_breakdown' => array_map(function ($day) {
+                $day['ingredients'] = array_values($day['ingredients']);
+
+                return $day;
+            }, array_values($dailyBreakdown)),
         ];
     }
 
@@ -358,5 +406,48 @@ class IngredientCalculationService
 
             return $task;
         });
+    }
+
+    private function recipeInputs(Order $order, OrderItem $item, array &$ingredientCache): array
+    {
+        $isPastProduction = $order->delivery_date->toDateString() < Carbon::now('Asia/Jakarta')->toDateString();
+        $snapshot = $item->recipe_snapshot;
+
+        if ($isPastProduction && is_array($snapshot) && $snapshot !== []) {
+            $rows = [];
+            foreach ($snapshot as $snapshotItem) {
+                $ingredientId = (int) ($snapshotItem['ingredient_id'] ?? 0);
+                if ($ingredientId <= 0) {
+                    continue;
+                }
+
+                if (! array_key_exists($ingredientId, $ingredientCache)) {
+                    $ingredientCache[$ingredientId] = Ingredient::with('unit')->find($ingredientId);
+                }
+                $ingredient = $ingredientCache[$ingredientId];
+                if (! $ingredient) {
+                    continue;
+                }
+
+                $unitId = $snapshotItem['ingredient_unit_id'] ?? null;
+                if (! $unitId && ! empty($snapshotItem['unit'])) {
+                    $unitId = IngredientUnit::where('symbol', $snapshotItem['unit'])->value('id');
+                }
+
+                $rows[] = [
+                    'ingredient' => $ingredient,
+                    'quantity' => (float) ($snapshotItem['quantity'] ?? 0),
+                    'ingredient_unit_id' => $unitId ? (int) $unitId : null,
+                ];
+            }
+
+            return $rows;
+        }
+
+        return $item->product?->recipes?->map(fn (ProductRecipe $recipe) => [
+            'ingredient' => $recipe->ingredient,
+            'quantity' => (float) $recipe->quantity,
+            'ingredient_unit_id' => $recipe->ingredient_unit_id,
+        ])->filter(fn ($recipe) => $recipe['ingredient'] !== null)->values()->all() ?? [];
     }
 }

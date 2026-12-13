@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Employee;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StorePurchaseRequest;
 use App\Models\AuditLog;
+use App\Models\DailyIngredientChecklist;
 use App\Models\EmployeeTask;
 use App\Models\Ingredient;
 use App\Models\Order;
 use App\Models\OrderQualityCheck;
 use App\Models\Supplier;
 use App\Models\TaskAttachment;
+use App\Models\User;
 use App\Notifications\CateringDatabaseNotification;
 use App\Services\InventoryService;
 use App\Services\OrderService;
@@ -18,6 +20,7 @@ use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\ValidationException;
 
 class EmployeeController extends Controller
 {
@@ -116,14 +119,14 @@ class EmployeeController extends Controller
             : collect();
         $ingredientsQuery = Ingredient::with('unit')->where('is_active', true);
         if ($user->isEmployeeType('pengadaan')) {
-            $approvedIngredientIds = \App\Models\DailyIngredientChecklist::where('assigned_buyer_id', $user->id)
+            $approvedIngredientIds = DailyIngredientChecklist::where('assigned_buyer_id', $user->id)
                 ->where('approval_status', 'approved')->where('shopping_status', 'ditugaskan_belanja')->pluck('ingredient_id');
             $ingredientsQuery->whereIn('id', $approvedIngredientIds);
         }
         $ingredients = $ingredientsQuery->orderBy('name')->get();
 
         $formattedSelectedDate = Carbon::parse($selectedDate, 'Asia/Jakarta')->translatedFormat('d M Y');
-        $rangeFormatted = $today->translatedFormat('d M') . ' - ' . $rangeEnd->translatedFormat('d M Y');
+        $rangeFormatted = $today->translatedFormat('d M').' - '.$rangeEnd->translatedFormat('d M Y');
 
         if ($isOverdueMode) {
             $pageTitle = 'Tugas Lewat Tenggat';
@@ -181,7 +184,7 @@ class EmployeeController extends Controller
             abort(403, 'Tugas ini berada di luar tanggung jawab Anda.');
         }
         if ($user->isEmployeeType('packing_qc') && $task->task_type === 'packing_pesanan' && $request->input('status') === 'selesai') {
-            throw \Illuminate\Validation\ValidationException::withMessages(['status' => 'Selesaikan checklist QC melalui menu Packing & QC.']);
+            throw ValidationException::withMessages(['status' => 'Selesaikan checklist QC melalui menu Packing & QC.']);
         }
         $proofRequired = $user->isEmployeeType('pengiriman') && $task->task_type === 'pengiriman' && $request->input('status') === 'terkirim';
         $problemReported = $user->isEmployeeType('pengiriman') && $task->task_type === 'pengiriman' && $request->input('status') === 'bermasalah';
@@ -254,6 +257,23 @@ class EmployeeController extends Controller
     {
         $data = $request->validated();
 
+        $checklists = DailyIngredientChecklist::where('assigned_buyer_id', auth()->id())
+            ->where('approval_status', 'approved')
+            ->where('shopping_status', 'ditugaskan_belanja')
+            ->whereIn('ingredient_id', collect($data['items'])->pluck('ingredient_id'))
+            ->orderBy('production_date')
+            ->get()
+            ->groupBy('ingredient_id');
+        foreach ($data['items'] as $index => $item) {
+            $checklist = $checklists->get($item['ingredient_id'])?->first();
+            if (! $checklist) {
+                throw ValidationException::withMessages([
+                    "items.{$index}.ingredient_id" => 'Bahan ini tidak memiliki tugas belanja aktif.',
+                ]);
+            }
+            $data['items'][$index]['daily_ingredient_checklist_id'] = $checklist->id;
+        }
+
         $receiptPath = null;
         if ($request->hasFile('receipt_photo')) {
             $receiptPath = $request->file('receipt_photo')->store('purchases/receipts', 'public');
@@ -268,18 +288,24 @@ class EmployeeController extends Controller
             'notes' => $data['notes'] ?? 'Dicatat melalui dashboard karyawan.',
             'items' => $data['items'],
             'record_as_expense' => true,
+            'defer_stock_until_received' => true,
         ]);
-        $purchasedChecklists = \App\Models\DailyIngredientChecklist::where('assigned_buyer_id', auth()->id())
-            ->where('approval_status', 'approved')->where('shopping_status', 'ditugaskan_belanja')
-            ->whereIn('ingredient_id', collect($data['items'])->pluck('ingredient_id'))->get();
-        foreach ($purchasedChecklists as $checklist) {
-            $checklist->update(['shopping_status' => 'sudah_dibeli']);
+        foreach ($purchase->items()->with('ingredient')->get() as $purchaseItem) {
+            $checklist = DailyIngredientChecklist::whereKey($purchaseItem->daily_ingredient_checklist_id)
+                ->where('assigned_buyer_id', auth()->id())
+                ->where('approval_status', 'approved')
+                ->where('shopping_status', 'ditugaskan_belanja')
+                ->first();
+            if (! $checklist) {
+                continue;
+            }
+            $checklist->update(['shopping_status' => 'menunggu_penerimaan']);
             EmployeeTask::where('assigned_to', auth()->id())->where('task_type', 'belanja_bahan')
-                ->whereDate('task_date', $checklist->production_date)->where('title', 'Pengadaan: ' . $checklist->ingredient?->name)
+                ->whereDate('task_date', $checklist->production_date)->where('title', 'Pengadaan: '.$checklist->ingredient?->name)
                 ->update(['status' => 'selesai', 'completed_at' => now()]);
         }
 
-        return back()->with('success', "Nota pembelian {$purchase->purchase_number} berhasil dicatat dan stok bahan bertambah.");
+        return back()->with('success', "Nota pembelian {$purchase->purchase_number} berhasil dicatat. Stok akan diperbarui setelah penerimaan dikonfirmasi Juru Masak.");
     }
 
     public function qualityControl()
@@ -348,7 +374,7 @@ class EmployeeController extends Controller
 
             if ($result === 'passed') {
                 $this->orderService->updateOrderStatus($order, 'siap_dikirim', 'Checklist QC selesai dan dinyatakan lolos.', auth()->id());
-                $couriers = \App\Models\User::where('role', 'karyawan')->where('employee_type', 'pengiriman')->where('is_active', true)->get();
+                $couriers = User::where('role', 'karyawan')->where('employee_type', 'pengiriman')->where('is_active', true)->get();
                 if ($couriers->isNotEmpty()) {
                     $deliveryTask = EmployeeTask::where('order_id', $order->id)->where('task_type', 'pengiriman')->first();
                     $courier = $deliveryTask?->assignee;
@@ -358,13 +384,13 @@ class EmployeeController extends Controller
                             $deliveryTask->update(['assigned_to' => $courier->id]);
                         } else {
                             $deliveryTask = EmployeeTask::create([
-                                'title' => 'Pengiriman ' . $order->order_number,
+                                'title' => 'Pengiriman '.$order->order_number,
                                 'task_type' => 'pengiriman',
                                 'assigned_to' => $courier->id,
                                 'assigned_by' => auth()->id(),
                                 'order_id' => $order->id,
                                 'task_date' => $order->delivery_date->toDateString(),
-                                'deadline_at' => \Carbon\Carbon::parse($order->delivery_date->toDateString() . ' ' . $order->delivery_time, 'Asia/Jakarta'),
+                                'deadline_at' => Carbon::parse($order->delivery_date->toDateString().' '.$order->delivery_time, 'Asia/Jakarta'),
                                 'priority' => 'tinggi',
                                 'status' => 'pending',
                                 'description' => "Antar ke {$order->delivery_address}. Hubungi {$order->customer_name} ({$order->customer_whatsapp}).",
@@ -375,15 +401,15 @@ class EmployeeController extends Controller
                         'Pesanan siap diambil untuk pengiriman',
                         "Pesanan {$order->order_number} telah lolos QC dan siap dikirim.",
                         'pesanan_siap_dikirim',
-                        '/employee/deliveries?date=' . $order->delivery_date->toDateString()
+                        '/employee/deliveries?date='.$order->delivery_date->toDateString()
                     ));
                 } else {
-                    $owners = \App\Models\User::where('role', 'owner')->get();
+                    $owners = User::where('role', 'owner')->get();
                     Notification::send($owners, new CateringDatabaseNotification(
                         'Pesanan siap dikirim tanpa kurir aktif',
                         "Pesanan {$order->order_number} lolos QC, tetapi belum ada Karyawan Pengiriman aktif yang dapat ditugaskan.",
                         'pesanan_siap_dikirim',
-                        '/owner/orders/' . $order->id
+                        '/owner/orders/'.$order->id
                     ));
                 }
                 AuditLog::record('order.qc_passed', "QC pesanan {$order->order_number} dinyatakan lolos", $check);
@@ -400,6 +426,7 @@ class EmployeeController extends Controller
             'needs_rework' => "Pesanan {$order->order_number} dikembalikan ke dapur untuk perbaikan.",
             default => "Pemeriksaan QC pesanan {$order->order_number} tersimpan.",
         };
+
         return back()->with('success', $message);
     }
 }

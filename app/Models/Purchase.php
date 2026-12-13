@@ -16,6 +16,8 @@ class Purchase extends Model
         'purchase_date',
         'supplier_id',
         'purchased_by',
+        'received_by',
+        'received_at',
         'total_amount',
         'payment_method',
         'receipt_photo_path',
@@ -27,6 +29,7 @@ class Purchase extends Model
     protected $casts = [
         'purchase_date' => 'date',
         'total_amount' => 'decimal:2',
+        'received_at' => 'datetime',
     ];
 
     public function supplier(): BelongsTo
@@ -37,6 +40,11 @@ class Purchase extends Model
     public function buyer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'purchased_by');
+    }
+
+    public function receiver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'received_by');
     }
 
     public function items(): HasMany

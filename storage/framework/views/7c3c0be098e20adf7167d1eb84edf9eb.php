@@ -33,7 +33,8 @@
         </div>
      <?php $__env->endSlot(); ?>
 
-    <div x-data="{ scheduleStatusLabel: <?php echo \Illuminate\Support\Js::from(strtoupper(str_replace('_', ' ', $schedule->status)))->toHtml() ?> }">
+    <div x-data="{ scheduleStatusLabel: <?php echo \Illuminate\Support\Js::from(strtoupper(str_replace('_', ' ', $schedule->status)))->toHtml() ?> }"
+         x-init="$nextTick(() => { if (new URLSearchParams(window.location.search).get('focus') === 'checklist-dapur') scrollToDashboardSection('checklist-dapur') })">
     <!-- 3 Kartu Utama Produksi Dapur -->
     <div id="rekap-produksi" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <div class="card-surface border-emerald-300 bg-emerald-50/70 p-5">

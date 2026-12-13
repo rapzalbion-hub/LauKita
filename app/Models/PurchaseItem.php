@@ -10,6 +10,7 @@ class PurchaseItem extends Model
     protected $fillable = [
         'purchase_id',
         'ingredient_id',
+        'daily_ingredient_checklist_id',
         'ingredient_unit_id',
         'quantity',
         'unit_price',

@@ -23,9 +23,9 @@
 
     $kitchenNav = [
         ['label' => 'Dashboard Dapur', 'route' => 'kitchen.dashboard', 'active' => 'kitchen.dashboard', 'icon' => 'dashboard'],
-        ['label' => 'Rekap Produksi', 'route' => 'kitchen.dashboard', 'active' => 'kitchen.dashboard', 'icon' => 'chef', 'hash' => '#rekap-produksi'],
         ['label' => 'Rekap Bahan', 'route' => 'kitchen.ingredients', 'active' => 'kitchen.ingredients', 'icon' => 'box'],
-        ['label' => 'Checklist Dapur', 'route' => 'kitchen.dashboard', 'active' => 'kitchen.dashboard', 'icon' => 'check-circle', 'hash' => '#checklist-dapur'],
+        ['label' => 'Manajemen Resep', 'route' => 'kitchen.recipes', 'active' => 'kitchen.recipes*', 'icon' => 'receipt'],
+        ['label' => 'Checklist Dapur', 'route' => 'kitchen.dashboard', 'active' => 'kitchen.dashboard', 'icon' => 'check-circle', 'target' => 'checklist-dapur'],
     ];
 
     $activeDateQuery = request()->query('date') ? ['date' => request()->query('date')] : [];
@@ -88,7 +88,7 @@
     <title>{{ $title }} - {{ $appName }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-screen h-[100dvh] overflow-hidden bg-cream-100 text-slate-900 overscroll-none" x-data="{ sidebarOpen: false, sidebarCollapsed: false }">
+<body class="h-screen h-[100dvh] overflow-hidden bg-cream-100 text-slate-900 overscroll-none" x-data="{ sidebarOpen: false, sidebarCollapsed: false, scrollToDashboardSection(id) { const scroller = document.querySelector('.dashboard-scroll'); const target = document.getElementById(id); if (!scroller || !target) return; const top = scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top; scroller.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }">
     <a href="#dashboard-main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-forest-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white">
         Langsung ke area kerja
     </a>
@@ -162,8 +162,13 @@
             <nav aria-label="Menu Operasional" class="sidebar-scroll min-h-0 flex-1 overflow-y-auto px-2 py-3 space-y-1 lg:px-3">
                 @foreach($navItems as $item)
                     @php
-                        $url = route($item['route'], $item['query'] ?? []) . ($item['hash'] ?? '');
-                        $isActive = request()->routeIs($item['active']) && empty($item['hash']);
+                        $url = route($item['route'], $item['query'] ?? []);
+                        if (! empty($item['target'])) {
+                            $url .= '?' . http_build_query(['focus' => $item['target']]);
+                        } else {
+                            $url .= $item['hash'] ?? '';
+                        }
+                        $isActive = request()->routeIs($item['active']) && empty($item['hash']) && empty($item['target']);
                         if ($isActive && $effectiveRole === 'karyawan') {
                             $reqType = request()->query('type', 'semua');
                             $reqDate = request()->query('date', '7days');
@@ -178,6 +183,9 @@
                     @endphp
                     <a href="{{ $url }}"
                        title="{{ $item['label'] }}"
+                       @if(! empty($item['target']) && request()->routeIs($item['active']))
+                           @click.prevent="sidebarOpen = false; scrollToDashboardSection('{{ $item['target'] }}')"
+                       @endif
                        :class="sidebarCollapsed ? 'justify-center px-3' : 'gap-3 px-3.5'"
                        class="flex items-center rounded-lg py-2.5 text-sm transition-colors min-h-[44px] {{ $isActive ? 'bg-terracotta-strong text-white font-bold shadow-sm' : 'text-white/85 font-medium hover:bg-white/10 hover:text-white' }}"
                        @if($isActive) aria-current="page" @endif>

@@ -5,19 +5,22 @@ namespace App\Http\Controllers\Owner;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductRequest;
 use App\Models\Ingredient;
-use App\Models\IngredientCategory;
 use App\Models\IngredientUnit;
 use App\Models\Product;
 use App\Models\ProductCategory;
-use App\Models\Supplier;
+use App\Models\RecipeChangeProposal;
+use App\Models\UnitConversion;
 use App\Services\HppCalculationService;
+use App\Services\RecipeManagementService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OwnerCatalogController extends Controller
 {
     public function __construct(
-        protected HppCalculationService $hppService
+        protected HppCalculationService $hppService,
+        protected RecipeManagementService $recipeManagement
     ) {}
 
     public function products()
@@ -47,7 +50,7 @@ class OwnerCatalogController extends Controller
             'product_category_id' => $data['product_category_id'],
             'code' => strtoupper($data['code']),
             'name' => $data['name'],
-            'slug' => Str::slug($data['name'] . '-' . $data['code']),
+            'slug' => Str::slug($data['name'].'-'.$data['code']),
             'price' => $data['price'],
             'description' => $data['description'] ?? null,
             'contents_list' => $contentsList,
@@ -106,13 +109,26 @@ class OwnerCatalogController extends Controller
 
     public function recipes(Request $request)
     {
-        $products = Product::with(['category', 'recipes.ingredient.unit'])->orderBy('id')->get();
+        $products = Product::with(['category', 'recipes.ingredient.unit', 'recipeVersions.creator', 'recipeVersions.approver'])->orderBy('id')->get();
         $selectedProductId = $request->query('product_id', $products->first()?->id);
         $selectedProduct = $products->firstWhere('id', (int) $selectedProductId) ?? $products->first();
+
+        if ($selectedProduct) {
+            $this->recipeManagement->ensureBaselineVersion($selectedProduct);
+            $selectedProduct->load('recipeVersions.creator', 'recipeVersions.approver');
+        }
 
         $hppBreakdown = $selectedProduct ? $this->hppService->getHppBreakdown($selectedProduct) : null;
         $ingredients = Ingredient::with(['unit', 'category', 'supplier'])->orderBy('name')->get();
         $units = IngredientUnit::orderBy('name')->get();
+
+        $pendingProposals = RecipeChangeProposal::with(['product', 'baseVersion', 'submitter'])
+            ->where('status', 'pending')->latest()->get();
+        $proposalHistory = RecipeChangeProposal::with(['product', 'submitter', 'reviewer'])
+            ->whereIn('status', ['approved', 'rejected'])->latest('reviewed_at')->limit(30)->get();
+        $proposalComparisons = $pendingProposals->mapWithKeys(fn (RecipeChangeProposal $proposal) => [
+            $proposal->id => $this->recipeProposalComparison($proposal),
+        ]);
 
         return view('owner.recipes.index', [
             'products' => $products,
@@ -120,30 +136,94 @@ class OwnerCatalogController extends Controller
             'hppBreakdown' => $hppBreakdown,
             'ingredients' => $ingredients,
             'units' => $units,
+            'unitConversions' => UnitConversion::get(['from_unit_id', 'to_unit_id']),
+            'pendingProposals' => $pendingProposals,
+            'proposalHistory' => $proposalHistory,
+            'proposalComparisons' => $proposalComparisons,
         ]);
     }
 
     public function updateRecipe(Request $request, Product $product)
     {
         $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
             'additional_cost' => ['nullable', 'numeric', 'min:0'],
             'items' => ['required', 'array'],
-            'items.*.ingredient_id' => ['required', 'exists:ingredients,id'],
+            'items.*.ingredient_id' => ['required', 'exists:ingredients,id', 'distinct'],
             'items.*.quantity' => ['required', 'numeric', 'min:0'],
             'items.*.ingredient_unit_id' => ['nullable', 'exists:ingredient_units,id'],
             'items.*.notes' => ['nullable', 'string', 'max:255'],
         ]);
 
         try {
-            $this->hppService->syncRecipe(
+            $this->recipeManagement->saveByOwner(
                 $product,
                 $validated['items'],
-                (float) ($validated['additional_cost'] ?? $product->additional_cost)
+                (float) ($validated['additional_cost'] ?? $product->additional_cost),
+                $validated['reason'],
+                (int) $request->user()->id
             );
         } catch (\InvalidArgumentException $e) {
             return back()->withErrors(['recipe' => $e->getMessage()]);
         }
 
-        return back()->with('success', "Resep dan perhitungan HPP {$product->name} berhasil disimpan.");
+        return back()->with('success', "Resep {$product->name} berhasil disimpan sebagai versi baru.");
+    }
+
+    public function reviewRecipeProposal(Request $request, RecipeChangeProposal $proposal)
+    {
+        $data = $request->validate([
+            'decision' => ['required', 'in:approve,reject'],
+            'review_notes' => ['required_if:decision,reject', 'nullable', 'string', 'max:1000'],
+        ]);
+
+        try {
+            $this->recipeManagement->reviewProposal(
+                $proposal,
+                $request->user(),
+                $data['decision'] === 'approve',
+                $data['review_notes'] ?? null
+            );
+        } catch (ValidationException $exception) {
+            throw $exception;
+        } catch (\InvalidArgumentException $exception) {
+            return back()->withErrors(['proposal' => $exception->getMessage()]);
+        }
+
+        return back()->with('success', $data['decision'] === 'approve' ? 'Usulan resep disetujui dan versi baru diaktifkan.' : 'Usulan resep ditolak; resep aktif tetap digunakan.');
+    }
+
+    public function toggleRecipe(Request $request, Product $product)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        $active = ! $product->recipe_is_active;
+        $this->recipeManagement->setRecipeActive($product, $active, (int) $request->user()->id, $data['reason'] ?? null);
+
+        return back()->with('success', $active ? 'Resep diaktifkan.' : 'Resep dinonaktifkan.');
+    }
+
+    public function deleteRecipe(Request $request, Product $product)
+    {
+        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        $this->recipeManagement->deleteRecipe($product, (int) $request->user()->id, $data['reason']);
+
+        return back()->with('success', 'Resep dinonaktifkan dan snapshot riwayatnya tetap tersimpan.');
+    }
+
+    private function recipeProposalComparison(RecipeChangeProposal $proposal): array
+    {
+        $oldItems = collect($proposal->baseVersion?->snapshot['items'] ?? [])->keyBy('ingredient_id');
+        $newItems = collect($proposal->proposed_items ?? [])->keyBy('ingredient_id');
+        $ids = $oldItems->keys()->merge($newItems->keys())->unique()->values();
+        $ingredients = Ingredient::whereIn('id', $ids)->get()->keyBy('id');
+
+        return $ids->map(fn ($id) => [
+            'name' => $ingredients->get($id)?->name ?? 'Bahan dihapus',
+            'unit' => $ingredients->get($id)?->unit?->symbol ?? '',
+            'before' => $oldItems->get($id)['quantity'] ?? 0,
+            'after' => $newItems->get($id)['quantity'] ?? 0,
+            'before_unit' => IngredientUnit::find($oldItems->get($id)['ingredient_unit_id'] ?? null)?->symbol ?? $ingredients->get($id)?->unit?->symbol ?? '',
+            'after_unit' => IngredientUnit::find($newItems->get($id)['ingredient_unit_id'] ?? null)?->symbol ?? $ingredients->get($id)?->unit?->symbol ?? '',
+        ])->all();
     }
 }

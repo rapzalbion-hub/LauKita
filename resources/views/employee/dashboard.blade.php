@@ -353,7 +353,7 @@
         <div class="lg:col-span-5">
             <div class="card-surface p-6">
                 <h2 class="text-base font-extrabold text-slate-900">Input Nota Belanja Bahan</h2>
-                <p class="text-xs text-slate-600">Catat pembelian bahan pasar agar stok gudang langsung bertambah.</p>
+                <p class="text-xs text-slate-600">Unggah nota setelah belanja. Stok diperbarui setelah Juru Masak mengonfirmasi bahan diterima.</p>
 
                 <form method="POST" action="{{ route('employee.purchases.store') }}" enctype="multipart/form-data" class="mt-4 space-y-3">
                     @csrf
@@ -394,11 +394,11 @@
                     <div class="grid grid-cols-2 gap-3">
                         <div>
                             <label for="emp-pur-qty" class="block text-xs font-bold text-slate-700 mb-1">Jumlah</label>
-                            <input type="number" step="0.01" id="emp-pur-qty" name="items[0][quantity]" value="10" required class="input-catering font-bold tabular-nums">
+                            <input type="number" step="0.01" min="0.01" id="emp-pur-qty" name="items[0][quantity]" placeholder="Jumlah sesuai pembelian" required class="input-catering font-bold tabular-nums">
                         </div>
                         <div>
                             <label for="emp-pur-price" class="block text-xs font-bold text-slate-700 mb-1">Harga Satuan (Rp)</label>
-                            <input type="number" id="emp-pur-price" name="items[0][unit_price]" value="14000" required class="input-catering font-bold tabular-nums">
+                            <input type="number" min="1" id="emp-pur-price" name="items[0][unit_price]" placeholder="Harga per satuan" required class="input-catering font-bold tabular-nums">
                         </div>
                     </div>
 

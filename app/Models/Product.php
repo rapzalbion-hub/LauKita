@@ -27,6 +27,7 @@ class Product extends Model
         'capacity_people',
         'counts_toward_box_capacity',
         'uses_rice',
+        'recipe_is_active',
         'packaging_cost',
         'additional_cost',
         'estimated_hpp',
@@ -43,6 +44,7 @@ class Product extends Model
         'capacity_people' => 'integer',
         'counts_toward_box_capacity' => 'boolean',
         'uses_rice' => 'boolean',
+        'recipe_is_active' => 'boolean',
         'packaging_cost' => 'decimal:2',
         'additional_cost' => 'decimal:2',
         'estimated_hpp' => 'decimal:2',
@@ -60,6 +62,16 @@ class Product extends Model
         return $this->hasMany(ProductRecipe::class);
     }
 
+    public function recipeVersions(): HasMany
+    {
+        return $this->hasMany(ProductRecipeVersion::class)->orderByDesc('version_number');
+    }
+
+    public function recipeProposals(): HasMany
+    {
+        return $this->hasMany(RecipeChangeProposal::class);
+    }
+
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
@@ -71,6 +83,7 @@ class Product extends Model
         if ($price <= 0) {
             return 0.0;
         }
+
         return round(((float) $this->estimated_profit / $price) * 100, 1);
     }
 }

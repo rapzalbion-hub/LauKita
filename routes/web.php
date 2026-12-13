@@ -2,11 +2,11 @@
 
 use App\Http\Controllers\Auth\AuthController;
 use App\Http\Controllers\Customer\CustomerProfileController;
+use App\Http\Controllers\Employee\DeliveryController;
 use App\Http\Controllers\Employee\EmployeeController;
 use App\Http\Controllers\Employee\EmployeeOrderController;
-use App\Http\Controllers\Employee\DeliveryController;
-use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Kitchen\KitchenController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\Owner\OwnerCatalogController;
 use App\Http\Controllers\Owner\OwnerDashboardController;
 use App\Http\Controllers\Owner\OwnerOperationsController;
@@ -83,6 +83,9 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->grou
 
     Route::get('/recipes', [OwnerCatalogController::class, 'recipes'])->name('recipes.index');
     Route::put('/recipes/{product}', [OwnerCatalogController::class, 'updateRecipe'])->name('recipes.update');
+    Route::post('/recipes/proposals/{proposal}/review', [OwnerCatalogController::class, 'reviewRecipeProposal'])->name('recipes.proposals.review');
+    Route::post('/recipes/{product}/toggle', [OwnerCatalogController::class, 'toggleRecipe'])->name('recipes.toggle');
+    Route::delete('/recipes/{product}', [OwnerCatalogController::class, 'deleteRecipe'])->name('recipes.destroy');
 
     // Calendar & Production & Ingredient Recap
     Route::get('/calendar', [OwnerOperationsController::class, 'calendar'])->name('calendar.index');
@@ -123,9 +126,14 @@ Route::middleware(['auth', 'role:owner'])->prefix('owner')->name('owner.')->grou
 Route::middleware(['auth', 'role:juru_masak|owner'])->prefix('kitchen')->name('kitchen.')->group(function () {
     Route::get('/dashboard', [KitchenController::class, 'dashboard'])->name('dashboard');
     Route::get('/ingredients', [KitchenController::class, 'ingredients'])->name('ingredients');
+    Route::get('/recipes', [KitchenController::class, 'recipes'])->name('recipes');
+    Route::post('/recipes/{product}/proposals', [KitchenController::class, 'submitRecipeProposal'])
+        ->middleware('role:juru_masak')
+        ->name('recipes.proposals.store');
     Route::post('/tasks/{task}/toggle', [KitchenController::class, 'toggleStage'])->name('tasks.toggle');
     Route::post('/checklists/{checklist}/toggle', [KitchenController::class, 'toggleIngredient'])->name('checklists.toggle');
     Route::post('/checklists/{checklist}/approve', [KitchenController::class, 'approveIngredientRequest'])->name('checklists.approve');
+    Route::post('/purchases/{purchase}/receive', [KitchenController::class, 'receivePurchase'])->name('purchases.receive');
     Route::post('/notes', [KitchenController::class, 'updateKitchenNotes'])->name('notes.update');
     Route::post('/orders/{order}/status', [KitchenController::class, 'updateOrderStatus'])->name('orders.status');
 });

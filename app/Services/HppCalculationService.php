@@ -117,7 +117,7 @@ class HppCalculationService
                 ->whereNotIn('ingredient_id', $keepIngredientIds)
                 ->delete();
 
-            $product->update(['additional_cost' => $additionalCost]);
+            $product->update(['additional_cost' => $additionalCost, 'recipe_is_active' => true]);
 
             $updated = $this->recalculateProductHpp($product, false);
 

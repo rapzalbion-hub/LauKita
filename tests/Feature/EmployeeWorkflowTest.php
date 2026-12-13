@@ -2,17 +2,26 @@
 
 namespace Tests\Feature;
 
-use App\Models\Order;
-use App\Models\OrderItem;
-use App\Models\Payment;
-use App\Models\User;
 use App\Models\DailyIngredientChecklist;
 use App\Models\EmployeeTask;
+use App\Models\Ingredient;
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\OrderQualityCheck;
+use App\Models\Payment;
+use App\Models\Product;
+use App\Models\ProductRecipeVersion;
+use App\Models\Purchase;
+use App\Models\RecipeChangeProposal;
+use App\Models\User;
+use App\Services\IngredientCalculationService;
+use App\Services\OrderService;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 class EmployeeWorkflowTest extends TestCase
@@ -47,7 +56,7 @@ class EmployeeWorkflowTest extends TestCase
             'total_boxes' => 24,
         ]);
         $task = EmployeeTask::create([
-            'title' => 'Pengiriman ' . $order->order_number,
+            'title' => 'Pengiriman '.$order->order_number,
             'task_type' => 'pengiriman',
             'assigned_to' => $courier->id,
             'assigned_by' => $courier->id,
@@ -74,7 +83,7 @@ class EmployeeWorkflowTest extends TestCase
         $admin = User::where('employee_type', 'admin_pesanan')->firstOrFail();
         $order = $this->makeOrder('menunggu_dp');
         $payment = Payment::create([
-            'payment_number' => 'PAY-' . Str::upper(Str::random(12)),
+            'payment_number' => 'PAY-'.Str::upper(Str::random(12)),
             'order_id' => $order->id,
             'amount' => 50000,
             'transaction_type' => 'dp',
@@ -132,7 +141,7 @@ class EmployeeWorkflowTest extends TestCase
     {
         $chef = User::where('role', 'juru_masak')->firstOrFail();
         $buyer = User::where('employee_type', 'pengadaan')->firstOrFail();
-        $ingredient = \App\Models\Ingredient::firstOrFail();
+        $ingredient = Ingredient::firstOrFail();
         $checklist = DailyIngredientChecklist::create([
             'production_date' => now()->addDays(5)->toDateString(),
             'ingredient_id' => $ingredient->id,
@@ -155,14 +164,14 @@ class EmployeeWorkflowTest extends TestCase
         $this->assertDatabaseHas('employee_tasks', [
             'assigned_to' => $buyer->id,
             'task_type' => 'belanja_bahan',
-            'title' => 'Pengadaan: ' . $ingredient->name,
+            'title' => 'Pengadaan: '.$ingredient->name,
         ]);
     }
 
     public function test_procurement_can_record_only_approved_purchase_and_must_upload_receipt(): void
     {
         $buyer = User::where('employee_type', 'pengadaan')->firstOrFail();
-        $ingredient = \App\Models\Ingredient::firstOrFail();
+        $ingredient = Ingredient::firstOrFail();
         $payload = [
             'purchase_date' => now()->toDateString(),
             'payment_method' => 'tunai',
@@ -185,10 +194,266 @@ class EmployeeWorkflowTest extends TestCase
             'shopping_status' => 'ditugaskan_belanja',
         ]);
 
+        $stockBefore = (float) $ingredient->fresh()->current_stock;
         $this->post(route('employee.purchases.store'), $payload + ['receipt_photo' => UploadedFile::fake()->image('nota.png')])
             ->assertRedirect();
 
+        $this->assertSame('menunggu_penerimaan', $checklist->fresh()->shopping_status);
+        $this->assertSame($stockBefore, (float) $ingredient->fresh()->current_stock);
+        $purchase = Purchase::latest('id')->firstOrFail();
+        $this->assertSame('awaiting_receipt', $purchase->status);
+
+        $chef = User::where('role', 'juru_masak')->firstOrFail();
+        $this->actingAs($chef)->post(route('kitchen.purchases.receive', $purchase))->assertRedirect();
+
         $this->assertSame('sudah_dibeli', $checklist->fresh()->shopping_status);
+        $this->assertSame('received', $purchase->fresh()->status);
+        $this->assertGreaterThan($stockBefore, (float) $ingredient->fresh()->current_stock);
+    }
+
+    public function test_confirmed_ingredient_recap_uses_saved_recipes_for_packages_and_separate_tumpeng(): void
+    {
+        $deliveryDate = now()->addDays(5)->toDateString();
+        $order = $this->makeOrder('dp_diverifikasi', [
+            'delivery_date' => $deliveryDate,
+            'confirmed_at' => now(),
+            'total_boxes' => 60,
+            'total_tumpeng' => 2,
+        ]);
+        $products = Product::whereIn('code', ['PKT-A', 'PKT-B', 'PKT-C', 'TMP-MINI', 'TMP-BESAR'])->get()->keyBy('code');
+        $quantities = ['PKT-A' => 20, 'PKT-B' => 20, 'PKT-C' => 20, 'TMP-MINI' => 1, 'TMP-BESAR' => 1];
+
+        foreach ($quantities as $code => $quantity) {
+            $product = $products->get($code);
+            OrderItem::create([
+                'order_id' => $order->id,
+                'product_id' => $product->id,
+                'product_name' => $product->name,
+                'unit' => $product->unit,
+                'counts_toward_box_capacity' => $product->counts_toward_box_capacity,
+                'quantity' => $quantity,
+                'unit_price' => $product->price,
+                'subtotal' => $quantity * (float) $product->price,
+                'recipe_snapshot' => [],
+            ]);
+        }
+
+        $recap = app(IngredientCalculationService::class)->calculateForDateRange($deliveryDate, $deliveryDate);
+        $this->assertSame(1, $recap['total_orders']);
+        $this->assertSame(60, $recap['total_boxes']);
+        $this->assertSame(2, $recap['total_tumpeng']);
+        $this->assertSame(5, count($recap['product_summary']));
+        $this->assertNotEmpty($recap['daily_breakdown'][0]['ingredients']);
+
+        foreach ($products as $code => $product) {
+            foreach ($product->recipes as $recipe) {
+                $ingredientRow = collect($recap['ingredients'])->firstWhere('ingredient_id', $recipe->ingredient_id);
+                $this->assertNotNull($ingredientRow, "Resep {$code} tidak masuk rekap.");
+                $this->assertTrue(collect($ingredientRow['recipe_breakdown'])->contains('product_id', $product->id));
+            }
+        }
+
+        $rice = Ingredient::where('sku', 'BHN-001')->firstOrFail();
+        $riceRow = collect($recap['ingredients'])->firstWhere('ingredient_id', $rice->id);
+        $this->assertFalse(collect($riceRow['recipe_breakdown'])->contains('product_id', $products['PKT-C']->id));
+    }
+
+    public function test_chef_can_open_recipe_management_and_ingredient_period_filters(): void
+    {
+        $chef = User::where('role', 'juru_masak')->firstOrFail();
+
+        $this->actingAs($chef)->get(route('kitchen.recipes'))
+            ->assertOk()
+            ->assertSee('Komposisi Bahan Resep')
+            ->assertSee(route('kitchen.recipes.proposals.store', Product::where('code', 'PKT-A')->firstOrFail()));
+
+        $this->get(route('kitchen.ingredients', ['period' => 14]))
+            ->assertOk()
+            ->assertSee('14 hari')
+            ->assertSee('Tanggal mulai');
+
+        $this->get(route('kitchen.ingredients', [
+            'start_date' => now()->addDays(3)->toDateString(),
+            'end_date' => now()->addDays(2)->toDateString(),
+        ]))->assertSessionHasErrors('end_date');
+    }
+
+    public function test_chef_recipe_proposal_stays_pending_until_owner_approves_and_preserves_history(): void
+    {
+        $chef = User::where('role', 'juru_masak')->firstOrFail();
+        $owner = User::where('role', 'owner')->firstOrFail();
+        $product = Product::where('code', 'PKT-A')->firstOrFail()->load('recipes');
+        $recipe = $product->recipes->first();
+        $beforeQuantity = (float) $recipe->quantity;
+        $proposedQuantity = $beforeQuantity + 0.125;
+        $items = $product->recipes->map(fn ($row) => [
+            'ingredient_id' => $row->ingredient_id,
+            'ingredient_unit_id' => $row->ingredient_unit_id,
+            'quantity' => (float) $row->quantity,
+        ])->values()->all();
+        $items[0]['quantity'] = $proposedQuantity;
+
+        $historicalOrder = $this->makeOrder('selesai', [
+            'delivery_date' => now()->subDay()->toDateString(),
+            'confirmed_at' => now()->subDays(2),
+        ]);
+        OrderItem::create([
+            'order_id' => $historicalOrder->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'unit' => $product->unit,
+            'quantity' => 1,
+            'unit_price' => $product->price,
+            'subtotal' => $product->price,
+            'recipe_snapshot' => [[
+                'ingredient_id' => $recipe->ingredient_id,
+                'ingredient_name' => $recipe->ingredient->name,
+                'ingredient_unit_id' => $recipe->ingredient_unit_id,
+                'quantity' => $beforeQuantity,
+                'unit' => $recipe->ingredient->unit->symbol,
+            ]],
+        ]);
+
+        $this->actingAs($chef)->post(route('kitchen.recipes.proposals.store', $product), [
+            'reason' => 'Penyesuaian takaran untuk konsistensi produksi.',
+            'additional_cost' => $product->additional_cost,
+            'items' => $items,
+        ])->assertRedirect();
+
+        $proposal = RecipeChangeProposal::where('product_id', $product->id)->firstOrFail();
+        $this->assertSame('pending', $proposal->status);
+        $this->assertSame($beforeQuantity, (float) $product->recipes()->where('ingredient_id', $recipe->ingredient_id)->value('quantity'));
+        $this->assertTrue($owner->notifications()->get()->contains(fn ($notification) => ($notification->data['category'] ?? null) === 'usulan_resep'));
+
+        $this->actingAs($owner)->get(route('owner.recipes.index', ['product_id' => $product->id]))
+            ->assertOk()->assertSee('Usulan resep menunggu keputusan')->assertSee('Penyesuaian takaran');
+        $this->post(route('owner.recipes.proposals.review', $proposal), [
+            'decision' => 'approve',
+            'review_notes' => 'Disetujui untuk produksi berikutnya.',
+        ])->assertRedirect();
+
+        $this->assertSame('approved', $proposal->fresh()->status);
+        $this->assertSame($proposedQuantity, (float) $product->recipes()->where('ingredient_id', $recipe->ingredient_id)->value('quantity'));
+        $this->assertSame($beforeQuantity, (float) ProductRecipeVersion::where('product_id', $product->id)->where('version_number', 1)->firstOrFail()->snapshot['items'][0]['quantity']);
+        $this->assertSame($beforeQuantity, (float) $historicalOrder->items()->firstOrFail()->recipe_snapshot[0]['quantity']);
+
+        $pastRecap = app(IngredientCalculationService::class)->calculateForDateRange($historicalOrder->delivery_date->toDateString(), $historicalOrder->delivery_date->toDateString());
+        $pastIngredient = collect($pastRecap['ingredients'])->firstWhere('ingredient_id', $recipe->ingredient_id);
+        $this->assertSame($beforeQuantity, (float) $pastIngredient['required_quantity']);
+
+        $futureOrder = $this->makeOrder('dikonfirmasi', [
+            'delivery_date' => now()->addDays(4)->toDateString(),
+            'confirmed_at' => now(),
+        ]);
+        OrderItem::create([
+            'order_id' => $futureOrder->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'unit' => $product->unit,
+            'quantity' => 1,
+            'unit_price' => $product->price,
+            'subtotal' => $product->price,
+            'recipe_snapshot' => [],
+        ]);
+        $futureRecap = app(IngredientCalculationService::class)->calculateForDateRange($futureOrder->delivery_date->toDateString(), $futureOrder->delivery_date->toDateString());
+        $futureIngredient = collect($futureRecap['ingredients'])->firstWhere('ingredient_id', $recipe->ingredient_id);
+        $this->assertSame($proposedQuantity, (float) $futureIngredient['required_quantity']);
+    }
+
+    public function test_chef_cannot_write_active_recipe_or_review_proposals_directly(): void
+    {
+        $chef = User::where('role', 'juru_masak')->firstOrFail();
+        $product = Product::where('code', 'PKT-A')->firstOrFail();
+
+        $this->actingAs($chef)->put(route('owner.recipes.update', $product), [
+            'reason' => 'Bypass approval',
+            'items' => [],
+        ])->assertForbidden();
+    }
+
+    public function test_owner_can_deactivate_and_reactivate_recipe_as_audited_versions(): void
+    {
+        $owner = User::where('role', 'owner')->firstOrFail();
+        $product = Product::where('code', 'PKT-A')->firstOrFail();
+        $versionCount = $product->recipeVersions()->count();
+
+        $this->actingAs($owner)->post(route('owner.recipes.toggle', $product), [
+            'reason' => 'Peninjauan mutu bahan sementara.',
+        ])->assertRedirect();
+        $product->refresh();
+        $this->assertFalse($product->recipe_is_active);
+        $this->assertSame('inactive', $product->recipeVersions()->firstOrFail()->status);
+        $this->assertSame('Peninjauan mutu bahan sementara.', $product->recipeVersions()->firstOrFail()->change_reason);
+
+        $summary = app(OrderService::class)->calculateCartSummary([['product_id' => $product->id, 'quantity' => 20]], 'Bojonegoro');
+        try {
+            app(OrderService::class)->validateBusinessRules($summary, now()->addDays(5)->toDateString());
+            $this->fail('Pesanan baru seharusnya tidak bisa memakai resep nonaktif.');
+        } catch (ValidationException $exception) {
+            $this->assertStringContainsString('nonaktif', $exception->errors()['items'][0]);
+        }
+
+        $this->post(route('owner.recipes.toggle', $product), ['reason' => 'Bahan sudah lolos pemeriksaan.'])->assertRedirect();
+        $product->refresh();
+        $this->assertTrue($product->recipe_is_active);
+        $this->assertSame($versionCount + 3, $product->recipeVersions()->count());
+        $this->assertSame('active', $product->recipeVersions()->firstOrFail()->status);
+        $this->assertNotEmpty($product->recipes);
+    }
+
+    public function test_owner_rejection_keeps_active_recipe_unchanged(): void
+    {
+        $chef = User::where('role', 'juru_masak')->firstOrFail();
+        $owner = User::where('role', 'owner')->firstOrFail();
+        $product = Product::where('code', 'PKT-B')->firstOrFail()->load('recipes');
+        $recipe = $product->recipes->first();
+        $before = (float) $recipe->quantity;
+        $items = $product->recipes->map(fn ($row) => [
+            'ingredient_id' => $row->ingredient_id,
+            'ingredient_unit_id' => $row->ingredient_unit_id,
+            'quantity' => (float) $row->quantity,
+        ])->values()->all();
+        $items[0]['quantity'] = $before + 0.25;
+
+        $this->actingAs($chef)->post(route('kitchen.recipes.proposals.store', $product), [
+            'reason' => 'Usulan uji penolakan.',
+            'additional_cost' => $product->additional_cost,
+            'items' => $items,
+        ])->assertRedirect();
+        $proposal = RecipeChangeProposal::where('product_id', $product->id)->firstOrFail();
+
+        $this->actingAs($owner)->post(route('owner.recipes.proposals.review', $proposal), [
+            'decision' => 'reject',
+            'review_notes' => 'Takaran belum sesuai standar dapur.',
+        ])->assertRedirect();
+
+        $this->assertSame('rejected', $proposal->fresh()->status);
+        $this->assertSame($before, (float) $product->recipes()->where('ingredient_id', $recipe->ingredient_id)->value('quantity'));
+    }
+
+    public function test_owner_direct_recipe_edit_creates_an_attributed_version(): void
+    {
+        $owner = User::where('role', 'owner')->firstOrFail();
+        $product = Product::where('code', 'PKT-B')->firstOrFail()->load('recipes');
+        $items = $product->recipes->map(fn ($row) => [
+            'ingredient_id' => $row->ingredient_id,
+            'ingredient_unit_id' => $row->ingredient_unit_id,
+            'quantity' => (float) $row->quantity,
+        ])->values()->all();
+        $items[0]['quantity'] += 0.2;
+
+        $this->actingAs($owner)->put(route('owner.recipes.update', $product), [
+            'reason' => 'Penyesuaian langsung setelah pengecekan dapur.',
+            'additional_cost' => $product->additional_cost,
+            'items' => $items,
+        ])->assertRedirect();
+
+        $version = $product->recipeVersions()->firstOrFail();
+        $this->assertSame(2, $version->version_number);
+        $this->assertSame('active', $version->status);
+        $this->assertSame('Penyesuaian langsung setelah pengecekan dapur.', $version->change_reason);
+        $this->assertSame($owner->id, $version->created_by);
+        $this->assertSame($owner->id, $version->approved_by);
     }
 
     public function test_qc_delivery_proof_and_final_payment_are_required_to_finish_order(): void
@@ -204,7 +469,7 @@ class EmployeeWorkflowTest extends TestCase
             'remaining_amount' => 50000,
         ]);
         Payment::create([
-            'payment_number' => 'PAY-' . Str::upper(Str::random(12)),
+            'payment_number' => 'PAY-'.Str::upper(Str::random(12)),
             'order_id' => $order->id,
             'amount' => 50000,
             'transaction_type' => 'dp',
@@ -214,7 +479,7 @@ class EmployeeWorkflowTest extends TestCase
             'verified_at' => now(),
         ]);
 
-        $checks = array_merge(['decision' => 'pass'], array_fill_keys(\App\Models\OrderQualityCheck::CHECKS, '1'));
+        $checks = array_merge(['decision' => 'pass'], array_fill_keys(OrderQualityCheck::CHECKS, '1'));
         $incompleteChecks = $checks;
         unset($incompleteChecks['food_complete']);
         $this->actingAs($qcEmployee)
@@ -245,7 +510,7 @@ class EmployeeWorkflowTest extends TestCase
         $this->assertDatabaseHas('task_attachments', ['employee_task_id' => $task->id]);
 
         $settlement = Payment::create([
-            'payment_number' => 'PAY-' . Str::upper(Str::random(12)),
+            'payment_number' => 'PAY-'.Str::upper(Str::random(12)),
             'order_id' => $order->id,
             'amount' => 50000,
             'transaction_type' => 'pelunasan',
@@ -270,7 +535,7 @@ class EmployeeWorkflowTest extends TestCase
     public function test_qc_card_displays_menu_composition_from_product_data(): void
     {
         $qcEmployee = User::where('employee_type', 'packing_qc')->firstOrFail();
-        $product = \App\Models\Product::where('code', 'PKT-C')->firstOrFail();
+        $product = Product::where('code', 'PKT-C')->firstOrFail();
         $order = $this->makeOrder('packing');
         OrderItem::create([
             'order_id' => $order->id,
@@ -304,7 +569,7 @@ class EmployeeWorkflowTest extends TestCase
             'quantity_matches' => '1',
             'notes' => 'Jumlah sudah diperiksa, pengecekan lain dilanjutkan.',
         ])->assertRedirect();
-        $savedCheck = \App\Models\OrderQualityCheck::where('order_id', $order->id)->firstOrFail();
+        $savedCheck = OrderQualityCheck::where('order_id', $order->id)->firstOrFail();
         $this->assertSame('pending', $savedCheck->result);
         $this->assertTrue($savedCheck->quantity_matches);
         $this->assertSame($qcEmployee->id, $savedCheck->checked_by);
@@ -325,7 +590,7 @@ class EmployeeWorkflowTest extends TestCase
             'photo' => UploadedFile::fake()->image('packing.png'),
         ])->assertRedirect();
 
-        $check = \App\Models\OrderQualityCheck::where('order_id', $order->id)->firstOrFail();
+        $check = OrderQualityCheck::where('order_id', $order->id)->firstOrFail();
         $this->assertSame('needs_rework', $check->result);
         $this->assertSame($qcEmployee->id, $check->checked_by);
         $this->assertSame('dalam_produksi', $order->fresh()->status);
@@ -336,7 +601,7 @@ class EmployeeWorkflowTest extends TestCase
     private function makeOrder(string $status, array $overrides = []): Order
     {
         return Order::create(array_merge([
-            'order_number' => 'TEST-' . Str::upper(Str::random(12)),
+            'order_number' => 'TEST-'.Str::upper(Str::random(12)),
             'customer_name' => 'Pelanggan Test',
             'customer_whatsapp' => '081234567890',
             'delivery_address' => 'Jl. Test No. 1',

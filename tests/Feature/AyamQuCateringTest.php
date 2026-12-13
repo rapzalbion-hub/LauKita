@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\EmployeeTask;
 use App\Models\Expense;
 use App\Models\Ingredient;
 use App\Models\Order;
@@ -14,6 +15,7 @@ use App\Services\IngredientCalculationService;
 use App\Services\InventoryService;
 use App\Services\OrderService;
 use App\Services\PaymentService;
+use App\Services\ProductionService;
 use Carbon\Carbon;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,11 +28,17 @@ class AyamQuCateringTest extends TestCase
     use RefreshDatabase;
 
     protected OrderService $orderService;
+
     protected PaymentService $paymentService;
+
     protected CancellationService $cancellationService;
+
     protected IngredientCalculationService $ingredientService;
+
     protected InventoryService $inventoryService;
+
     protected FinanceService $financeService;
+
     protected HppCalculationService $hppService;
 
     protected function setUp(): void
@@ -593,7 +601,7 @@ class AyamQuCateringTest extends TestCase
         $dateA = '2026-12-05';
         $dateB = '2026-12-06';
 
-        \App\Models\EmployeeTask::create([
+        EmployeeTask::create([
             'title' => 'Belanja Ayam Segar Tanggal 5',
             'task_type' => 'belanja_bahan',
             'assigned_to' => $employee->id,
@@ -604,7 +612,7 @@ class AyamQuCateringTest extends TestCase
             'description' => 'Belanja pasar pagi untuk jadwal 5 Desember.',
         ]);
 
-        \App\Models\EmployeeTask::create([
+        EmployeeTask::create([
             'title' => 'Packing Nasi Box Tanggal 6',
             'task_type' => 'packing_pesanan',
             'assigned_to' => $employee->id,
@@ -698,7 +706,7 @@ class AyamQuCateringTest extends TestCase
         }
 
         // Create tasks for employee: within 7 days vs outside 7 days
-        \App\Models\EmployeeTask::create([
+        EmployeeTask::create([
             'title' => 'Tugas Dalam 7 Hari',
             'task_type' => 'packing_pesanan',
             'assigned_to' => $employee->id,
@@ -707,7 +715,7 @@ class AyamQuCateringTest extends TestCase
             'priority' => 'tinggi',
             'status' => 'pending',
         ]);
-        \App\Models\EmployeeTask::create([
+        EmployeeTask::create([
             'title' => 'Tugas Diluar 7 Hari',
             'task_type' => 'pengiriman',
             'assigned_to' => $employee->id,
@@ -745,7 +753,7 @@ class AyamQuCateringTest extends TestCase
             ->assertOk()
             ->assertSee('7 Hari Kedepan')
             ->assertSee($orderInRange->order_number)
-            ->assertSee($orderDay7->order_number)
+            ->assertDontSee($orderDay7->order_number)
             ->assertDontSee($orderOutOfRange->order_number)
             ->assertSee('name="date"', false);
 
@@ -758,7 +766,10 @@ class AyamQuCateringTest extends TestCase
         $this->actingAs($chef)
             ->get(route('kitchen.ingredients'))
             ->assertOk()
-            ->assertSee('7 Hari Kedepan');
+            ->assertSee('7 Hari Kedepan')
+            ->assertViewHas('recap', fn ($recap) => $recap['total_orders'] === 1
+                && $recap['total_boxes'] === 30
+                && ! $recap['orders']->contains('id', $orderDay7->id));
 
         // 3. EMPLOYEE DASHBOARD: default shows 7 days ahead, date picker filters to chosen date
         $this->actingAs($employee)
@@ -792,7 +803,7 @@ class AyamQuCateringTest extends TestCase
         );
 
         // 1. Employee task toggle via JSON
-        $empTask = \App\Models\EmployeeTask::create([
+        $empTask = EmployeeTask::create([
             'title' => 'Cek Tugas Realtime',
             'task_type' => 'umum',
             'assigned_to' => $employee->id,
@@ -824,7 +835,7 @@ class AyamQuCateringTest extends TestCase
             ]);
 
         // 2. Kitchen stage toggle via JSON
-        $schedule = app(\App\Services\ProductionService::class)->getOrCreateSchedule($targetDate);
+        $schedule = app(ProductionService::class)->getOrCreateSchedule($targetDate);
         $stageTask = $schedule->tasks->firstOrFail();
 
         $this->actingAs($chef)

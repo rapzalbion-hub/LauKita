@@ -3,33 +3,46 @@
 namespace App\Http\Controllers\Kitchen;
 
 use App\Http\Controllers\Controller;
-use App\Models\DailyIngredientChecklist;
-use App\Models\Order;
-use App\Models\ProductionTask;
-use App\Models\User;
 use App\Models\AuditLog;
+use App\Models\DailyIngredientChecklist;
 use App\Models\EmployeeTask;
+use App\Models\Ingredient;
+use App\Models\IngredientUnit;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\ProductionTask;
+use App\Models\Purchase;
+use App\Models\RecipeChangeProposal;
+use App\Models\UnitConversion;
+use App\Models\User;
 use App\Notifications\CateringDatabaseNotification;
+use App\Services\HppCalculationService;
 use App\Services\IngredientCalculationService;
+use App\Services\InventoryService;
 use App\Services\OrderService;
 use App\Services\ProductionService;
+use App\Services\RecipeManagementService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 class KitchenController extends Controller
 {
     public function __construct(
         protected ProductionService $productionService,
         protected IngredientCalculationService $ingredientService,
-        protected OrderService $orderService
+        protected OrderService $orderService,
+        protected InventoryService $inventoryService,
+        protected HppCalculationService $hppService,
+        protected RecipeManagementService $recipeManagement
     ) {}
 
     public function dashboard(Request $request)
     {
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
         $todayDate = $today->toDateString();
-        $rangeEndDate = $today->copy()->addDays(7)->toDateString();
+        $rangeEndDate = $today->copy()->addDays(6)->toDateString();
         $dateParam = $request->query('date');
         $isRangeMode = empty($dateParam) || $dateParam === '7days';
 
@@ -38,7 +51,7 @@ class KitchenController extends Controller
             $schedule = $this->productionService->getOrCreateSchedule($todayDate);
             $recap = $this->ingredientService->calculateForDateRange($todayDate, $rangeEndDate, true);
             $periodTitle = '7 Hari Kedepan';
-            $periodLabel = $today->translatedFormat('d M') . ' - ' . Carbon::parse($rangeEndDate, 'Asia/Jakarta')->translatedFormat('d M Y');
+            $periodLabel = $today->translatedFormat('d M').' - '.Carbon::parse($rangeEndDate, 'Asia/Jakarta')->translatedFormat('d M Y');
         } else {
             try {
                 $parsed = Carbon::parse($dateParam, 'Asia/Jakarta')->startOfDay();
@@ -75,35 +88,52 @@ class KitchenController extends Controller
     {
         $today = Carbon::now('Asia/Jakarta')->startOfDay();
         $todayDate = $today->toDateString();
-        $rangeEndDate = $today->copy()->addDays(7)->toDateString();
-        $dateParam = $request->query('date');
-        $isRangeMode = empty($dateParam) || $dateParam === '7days';
+        $preset = (int) $request->query('period', 7);
+        $validPreset = in_array($preset, [7, 14, 30], true) ? $preset : 7;
+        $legacyDate = $request->query('date');
+        $startInput = $request->query('start_date');
+        $endInput = $request->query('end_date');
 
-        if ($isRangeMode) {
-            $selectedDate = $todayDate;
-            $schedule = $this->productionService->getOrCreateSchedule($todayDate);
-            $recap = $this->ingredientService->calculateForDateRange($todayDate, $rangeEndDate, true);
-            $periodLabel = '7 Hari Kedepan (' . $today->translatedFormat('d M') . ' - ' . Carbon::parse($rangeEndDate, 'Asia/Jakarta')->translatedFormat('d M Y') . ')';
+        if ($legacyDate && $legacyDate !== '7days' && ! $startInput && ! $endInput) {
+            $request->merge(['start_date' => $legacyDate, 'end_date' => $legacyDate]);
+            $validated = $request->validate(['start_date' => ['required', 'date'], 'end_date' => ['required', 'date']]);
+            $startDate = Carbon::parse($validated['start_date'], 'Asia/Jakarta')->toDateString();
+            $endDate = $startDate;
+        } elseif ($startInput || $endInput) {
+            $validated = $request->validate([
+                'start_date' => ['required', 'date'],
+                'end_date' => ['required', 'date', 'after_or_equal:start_date'],
+            ]);
+            $startDate = Carbon::parse($validated['start_date'], 'Asia/Jakarta')->toDateString();
+            $endDate = Carbon::parse($validated['end_date'], 'Asia/Jakarta')->toDateString();
         } else {
-            try {
-                $parsed = Carbon::parse($dateParam, 'Asia/Jakarta')->startOfDay();
-            } catch (\Throwable) {
-                $parsed = $today->copy();
-            }
-            $selectedDate = $parsed->toDateString();
-            $schedule = $this->productionService->getOrCreateSchedule($selectedDate);
-            $recap = $this->ingredientService->calculateForDate($selectedDate, true);
-            $periodLabel = $parsed->translatedFormat('d M Y');
+            $startDate = $todayDate;
+            $endDate = $today->copy()->addDays($validPreset - 1)->toDateString();
+        }
+
+        $isRangeMode = $startDate !== $endDate;
+        $selectedDate = $startDate;
+        $schedule = $this->productionService->getOrCreateSchedule($selectedDate);
+        $recap = $isRangeMode
+            ? $this->ingredientService->calculateForDateRange($startDate, $endDate, true)
+            : $this->ingredientService->calculateForDate($startDate, true);
+        $periodLabel = Carbon::parse($startDate, 'Asia/Jakarta')->translatedFormat('d F Y');
+        if ($isRangeMode) {
+            $periodLabel .= ' – '.Carbon::parse($endDate, 'Asia/Jakarta')->translatedFormat('d F Y');
         }
 
         if ($request->query('export') === 'pdf') {
-            $fileSuffix = $isRangeMode ? "{$todayDate}-sd-{$rangeEndDate}" : $selectedDate;
+            $fileSuffix = $isRangeMode ? "{$startDate}-sd-{$endDate}" : $selectedDate;
             $pdf = Pdf::loadView('pdf.ingredient-recap', ['recap' => $recap, 'schedule' => $schedule]);
+
             return $pdf->download("Rekap-Bahan-Dapur-{$fileSuffix}.pdf");
         }
 
         return view('kitchen.ingredients', [
             'date' => $isRangeMode ? '7days' : $selectedDate,
+            'startDate' => $startDate,
+            'endDate' => $endDate,
+            'selectedPeriod' => $validPreset,
             'selectedDate' => $selectedDate,
             'todayDate' => $todayDate,
             'isRangeMode' => $isRangeMode,
@@ -111,6 +141,7 @@ class KitchenController extends Controller
             'schedule' => $schedule,
             'recap' => $recap,
             'procurementStaff' => User::where('role', 'karyawan')->where('employee_type', 'pengadaan')->where('is_active', true)->orderBy('name')->get(),
+            'pendingPurchases' => Purchase::with(['items.ingredient.unit', 'buyer'])->where('status', 'awaiting_receipt')->latest('purchase_date')->get(),
             'activeMenu' => 'ingredients',
         ]);
     }
@@ -123,6 +154,7 @@ class KitchenController extends Controller
 
         if ($request->expectsJson()) {
             $scheduleStatus = $updatedTask->schedule?->status ?? 'scheduled';
+
             return response()->json([
                 'ok' => true,
                 'task_id' => $updatedTask->id,
@@ -189,12 +221,81 @@ class KitchenController extends Controller
             'shopping_status' => 'ditugaskan_belanja',
         ]);
         EmployeeTask::updateOrCreate(
-            ['assigned_to' => $buyer->id, 'order_id' => null, 'task_type' => 'belanja_bahan', 'task_date' => $checklist->production_date->toDateString(), 'title' => 'Pengadaan: ' . $checklist->ingredient?->name],
+            ['assigned_to' => $buyer->id, 'order_id' => null, 'task_type' => 'belanja_bahan', 'task_date' => $checklist->production_date->toDateString(), 'title' => 'Pengadaan: '.$checklist->ingredient?->name],
             ['assigned_by' => auth()->id(), 'deadline_at' => $checklist->production_date->copy()->subDay()->setTime(17, 0), 'priority' => 'tinggi', 'status' => 'pending', 'description' => "Beli {$checklist->shortage_quantity} {$checklist->ingredient?->unit?->symbol} untuk produksi tanggal {$checklist->production_date->format('d-m-Y')}."]
         );
         AuditLog::record('ingredient.request_approved', "Permintaan {$checklist->ingredient?->name} untuk {$checklist->production_date->format('d-m-Y')} disetujui dan ditugaskan ke {$buyer->name}", $checklist);
         $buyer->notify(new CateringDatabaseNotification('Permintaan bahan disetujui', "Beli {$checklist->shortage_quantity} {$checklist->ingredient?->unit?->symbol} {$checklist->ingredient?->name} untuk produksi {$checklist->production_date->format('d-m-Y')}.", 'pengadaan', '/employee/dashboard'));
+
         return back()->with('success', 'Permintaan bahan disetujui dan ditugaskan kepada Karyawan Pengadaan.');
+    }
+
+    public function receivePurchase(Request $request, Purchase $purchase)
+    {
+        abort_unless($purchase->status === 'awaiting_receipt', 422, 'Pembelian ini tidak menunggu konfirmasi penerimaan.');
+        $this->inventoryService->receivePurchase($purchase, (int) $request->user()->id);
+
+        return back()->with('success', "Penerimaan {$purchase->purchase_number} dikonfirmasi dan stok gudang diperbarui.");
+    }
+
+    public function recipes(Request $request)
+    {
+        if ($request->user()->isOwner()) {
+            return redirect()->route('owner.recipes.index');
+        }
+
+        $products = Product::with(['category', 'recipes.ingredient.unit', 'recipeVersions.creator', 'recipeVersions.approver'])
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+        $selectedProduct = $products->firstWhere('id', (int) $request->query('product_id')) ?? $products->first();
+
+        if ($selectedProduct) {
+            $this->recipeManagement->ensureBaselineVersion($selectedProduct);
+            $selectedProduct->load('recipeVersions.creator', 'recipeVersions.approver');
+        }
+
+        return view('owner.recipes.index', [
+            'products' => $products,
+            'selectedProduct' => $selectedProduct,
+            'hppBreakdown' => $selectedProduct ? $this->hppService->getHppBreakdown($selectedProduct) : null,
+            'ingredients' => Ingredient::with(['unit', 'category'])->orderBy('name')->get(),
+            'units' => IngredientUnit::orderBy('name')->get(),
+            'unitConversions' => UnitConversion::get(['from_unit_id', 'to_unit_id']),
+            'recipeIndexRoute' => 'kitchen.recipes',
+            'recipeProposalRoute' => 'kitchen.recipes.proposals.store',
+            'isChefRecipeView' => true,
+            'myProposals' => RecipeChangeProposal::with('product', 'baseVersion')
+                ->where('submitted_by', $request->user()->id)->latest()->limit(30)->get(),
+        ]);
+    }
+
+    public function submitRecipeProposal(Request $request, Product $product)
+    {
+        abort_unless($product->is_active, 404);
+        $validated = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+            'additional_cost' => ['nullable', 'numeric', 'min:0'],
+            'items' => ['required', 'array'],
+            'items.*.ingredient_id' => ['required', 'exists:ingredients,id', 'distinct'],
+            'items.*.quantity' => ['required', 'numeric', 'min:0'],
+            'items.*.ingredient_unit_id' => ['nullable', 'exists:ingredient_units,id'],
+            'items.*.notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $this->recipeManagement->submitProposal(
+                $product,
+                $validated['items'],
+                (float) ($validated['additional_cost'] ?? $product->additional_cost),
+                $validated['reason'],
+                $request->user()
+            );
+        } catch (ValidationException $exception) {
+            throw $exception;
+        }
+
+        return back()->with('success', "Usulan resep {$product->name} dikirim ke Owner untuk ditinjau.");
     }
 
     public function updateOrderStatus(Request $request, Order $order)

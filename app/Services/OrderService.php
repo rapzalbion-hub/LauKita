@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\DeliveryArea;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\OrderQualityCheck;
 use App\Models\OrderStatusHistory;
 use App\Models\Product;
 use App\Models\ProductionSchedule;
@@ -136,6 +137,12 @@ class OrderService
             if (! $product->is_active) {
                 throw ValidationException::withMessages([
                     'items' => "Produk {$product->name} sedang tidak aktif.",
+                ]);
+            }
+
+            if (! $product->recipe_is_active || $product->recipes->isEmpty()) {
+                throw ValidationException::withMessages([
+                    'items' => "Resep {$product->name} belum tersedia atau sedang nonaktif, sehingga belum dapat dipesan.",
                 ]);
             }
 
@@ -338,6 +345,7 @@ class OrderService
                 $recipeSnapshot = $product->recipes->map(fn ($r) => [
                     'ingredient_id' => $r->ingredient_id,
                     'ingredient_name' => $r->ingredient?->name,
+                    'ingredient_unit_id' => $r->ingredient_unit_id ?: $r->ingredient?->ingredient_unit_id,
                     'quantity' => (float) $r->quantity,
                     'unit' => $r->unit?->symbol ?? $r->ingredient?->unit?->symbol,
                     'snapshot_unit_price' => (float) $r->snapshot_unit_price,
@@ -415,8 +423,8 @@ class OrderService
             throw ValidationException::withMessages(['status' => 'Produksi dan pengiriman hanya dapat dimulai setelah pesanan dikonfirmasi dan DP terverifikasi.']);
         }
         if ($newStatus === 'siap_dikirim') {
-            $qc = \App\Models\OrderQualityCheck::where('order_id', $order->id)->first();
-            if (! $qc || $qc->result !== 'passed' || ! $qc->checked_at || ! collect(\App\Models\OrderQualityCheck::CHECKS)->every(fn ($field) => (bool) $qc->{$field})) {
+            $qc = OrderQualityCheck::where('order_id', $order->id)->first();
+            if (! $qc || $qc->result !== 'passed' || ! $qc->checked_at || ! collect(OrderQualityCheck::CHECKS)->every(fn ($field) => (bool) $qc->{$field})) {
                 throw ValidationException::withMessages(['qc' => 'Checklist QC harus lengkap sebelum pesanan siap dikirim.']);
             }
         }
@@ -470,6 +478,7 @@ class OrderService
         if ($notice && $updated->user) {
             $updated->user->notify(new CateringDatabaseNotification($notice[0], $notice[1], 'status_pesanan', '/my-orders'));
         }
+
         return $updated;
     }
 
@@ -503,9 +512,10 @@ class OrderService
                     'Pesanan perlu perbaikan QC',
                     "{$order->order_number}: {$notes}",
                     'qc_perlu_perbaikan',
-                    '/kitchen/dashboard?date=' . $order->delivery_date->toDateString()
+                    '/kitchen/dashboard?date='.$order->delivery_date->toDateString()
                 ));
             }
+
             return $order->fresh(['items', 'qualityCheck', 'statusHistories']);
         });
     }
@@ -528,8 +538,9 @@ class OrderService
                 'notes' => $notes, 'changed_by' => $actorId ?? auth()->id()]);
             AuditLog::record('order.confirmed', "Pesanan {$order->order_number} dikonfirmasi", $order);
             if ($order->user) {
-                $order->user->notify(new CateringDatabaseNotification('Pesanan dikonfirmasi', "Pesanan {$order->order_number} telah dikonfirmasi.", 'pesanan_dikonfirmasi', "/my-orders"));
+                $order->user->notify(new CateringDatabaseNotification('Pesanan dikonfirmasi', "Pesanan {$order->order_number} telah dikonfirmasi.", 'pesanan_dikonfirmasi', '/my-orders'));
             }
+
             return $order->fresh(['items', 'statusHistories', 'payments']);
         });
     }
@@ -607,7 +618,7 @@ class OrderService
         }
 
         do {
-            $candidate = $prefix . str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
+            $candidate = $prefix.str_pad((string) $nextSeq, 4, '0', STR_PAD_LEFT);
             $exists = Order::withTrashed()->where('order_number', $candidate)->exists();
             if ($exists) {
                 $nextSeq++;

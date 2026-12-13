@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
+use App\Models\DailyIngredientChecklist;
 use App\Models\Expense;
 use App\Models\Ingredient;
 use App\Models\Inventory;
@@ -131,7 +132,7 @@ class InventoryService
     {
         return DB::transaction(function () use ($payload) {
             $purchaseDate = $payload['purchase_date'] ?? now()->toDateString();
-            $purchaseNumber = 'PUR-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4));
+            $purchaseNumber = 'PUR-'.now()->format('YmdHis').'-'.strtoupper(Str::random(4));
 
             $purchase = Purchase::create([
                 'purchase_number' => $purchaseNumber,
@@ -142,7 +143,7 @@ class InventoryService
                 'payment_method' => $payload['payment_method'] ?? 'tunai',
                 'receipt_photo_path' => $payload['receipt_photo_path'] ?? null,
                 'payment_proof_path' => $payload['payment_proof_path'] ?? null,
-                'status' => 'completed',
+                'status' => ($payload['defer_stock_until_received'] ?? false) ? 'awaiting_receipt' : 'completed',
                 'notes' => $payload['notes'] ?? null,
             ]);
 
@@ -155,28 +156,22 @@ class InventoryService
                 $unitId = $itemData['ingredient_unit_id'] ?? $ingredient->ingredient_unit_id;
                 $subtotal = round($qty * $unitPrice, 2);
 
+                $checklistId = $itemData['daily_ingredient_checklist_id'] ?? null;
                 PurchaseItem::create([
                     'purchase_id' => $purchase->id,
                     'ingredient_id' => $ingredient->id,
+                    'daily_ingredient_checklist_id' => $checklistId,
                     'ingredient_unit_id' => $unitId,
                     'quantity' => $qty,
                     'unit_price' => $unitPrice,
                     'subtotal' => $subtotal,
                 ]);
 
-                $convertedQty = UnitConversion::convert($qty, (int) $unitId, (int) $ingredient->ingredient_unit_id);
-                $baseUnitCost = $convertedQty > 0 ? round($subtotal / $convertedQty, 2) : $unitPrice;
-
-                $this->recordMovement(
-                    $ingredient,
-                    'in',
-                    $convertedQty,
-                    $baseUnitCost,
-                    "Pembelian {$purchase->purchase_number}",
-                    Purchase::class,
-                    $purchase->id,
-                    $purchase->purchased_by
-                );
+                if (! ($payload['defer_stock_until_received'] ?? false)) {
+                    $convertedQty = UnitConversion::convert($qty, (int) $unitId, (int) $ingredient->ingredient_unit_id);
+                    $baseUnitCost = $convertedQty > 0 ? round($subtotal / $convertedQty, 2) : $unitPrice;
+                    $this->recordMovement($ingredient, 'in', $convertedQty, $baseUnitCost, "Pembelian {$purchase->purchase_number}", Purchase::class, $purchase->id, $purchase->purchased_by);
+                }
 
                 $totalAmount += $subtotal;
             }
@@ -185,7 +180,7 @@ class InventoryService
 
             if ((bool) ($payload['record_as_expense'] ?? true)) {
                 Expense::create([
-                    'expense_number' => 'EXP-' . now()->format('YmdHis') . '-' . strtoupper(Str::random(4)),
+                    'expense_number' => 'EXP-'.now()->format('YmdHis').'-'.strtoupper(Str::random(4)),
                     'expense_date' => $purchaseDate,
                     'category' => 'pembelian_bahan',
                     'title' => "Pembelian bahan {$purchase->purchase_number}",
@@ -200,11 +195,40 @@ class InventoryService
 
             AuditLog::record(
                 'purchase.created',
-                "Mencatat pembelian bahan {$purchase->purchase_number} senilai Rp" . number_format($totalAmount, 0, ',', '.'),
+                "Mencatat pembelian bahan {$purchase->purchase_number} senilai Rp".number_format($totalAmount, 0, ',', '.'),
                 $purchase
             );
 
             return $purchase->fresh(['items.ingredient.unit', 'supplier', 'buyer']);
+        });
+    }
+
+    public function receivePurchase(Purchase $purchase, int $receivedBy): Purchase
+    {
+        return DB::transaction(function () use ($purchase, $receivedBy) {
+            $locked = Purchase::with('items.ingredient')->lockForUpdate()->findOrFail($purchase->id);
+            if ($locked->status !== 'awaiting_receipt') {
+                throw ValidationException::withMessages(['purchase' => 'Pembelian sudah diproses atau tidak menunggu penerimaan.']);
+            }
+
+            foreach ($locked->items as $item) {
+                $ingredient = $item->ingredient;
+                $unitId = (int) ($item->ingredient_unit_id ?: $ingredient->ingredient_unit_id);
+                $convertedQty = UnitConversion::convert((float) $item->quantity, $unitId, (int) $ingredient->ingredient_unit_id);
+                $baseUnitCost = $convertedQty > 0 ? round((float) $item->subtotal / $convertedQty, 2) : (float) $item->unit_price;
+                $this->recordMovement($ingredient, 'in', $convertedQty, $baseUnitCost, "Penerimaan pembelian {$locked->purchase_number}", Purchase::class, $locked->id, $receivedBy);
+
+                if ($item->daily_ingredient_checklist_id) {
+                    DailyIngredientChecklist::whereKey($item->daily_ingredient_checklist_id)
+                        ->where('shopping_status', 'menunggu_penerimaan')
+                        ->update(['shopping_status' => 'sudah_dibeli']);
+                }
+            }
+
+            $locked->update(['status' => 'received', 'received_at' => now(), 'received_by' => $receivedBy]);
+            AuditLog::record('purchase.received', "Penerimaan pembelian {$locked->purchase_number} dikonfirmasi.", $locked);
+
+            return $locked->fresh(['items.ingredient.unit', 'buyer']);
         });
     }
 }
