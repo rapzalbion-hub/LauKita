@@ -25,7 +25,15 @@ class Handler extends ExceptionHandler
     {
         $this->reportable(function (Throwable $e) {
             if (env('VERCEL')) {
-                error_log('LAUKITA_ERROR: ' . get_class($e) . ' | ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
+                $frames = array_slice(explode("\n", $e->getTraceAsString()), 0, 5);
+                error_log(
+                    'LAUKITA_ERROR: ' . get_class($e)
+                    . ' | ' . $e->getMessage()
+                    . ' @ ' . $e->getFile() . ':' . $e->getLine()
+                    . "\n" . implode("\n", $frames)
+                );
+
+                return false;
             }
         });
     }

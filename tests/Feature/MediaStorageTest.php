@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Services\MediaStorage;
+use BladeUI\Icons\BladeIconsServiceProvider;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
@@ -91,5 +93,17 @@ class MediaStorageTest extends TestCase
         $this->expectException(ValidationException::class);
 
         MediaStorage::store(UploadedFile::fake()->image('gagal.png'), 'payments');
+    }
+
+    public function test_custom_x_icon_component_is_not_overridden_by_blade_icons_package(): void
+    {
+        $this->assertNull(config('blade-icons.components.default'));
+
+        $this->app->register(BladeIconsServiceProvider::class);
+
+        $html = Blade::render('<x-icon name="arrow-right" class="h-4 w-4" />');
+
+        $this->assertStringContainsString('<svg', $html);
+        $this->assertStringContainsString('M5 12h14', $html);
     }
 }

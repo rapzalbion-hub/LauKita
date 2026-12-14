@@ -4,7 +4,7 @@ $app = new Illuminate\Foundation\Application(
     $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
 );
 
-if (! empty($_ENV['VERCEL']) || ! empty($_SERVER['VERCEL'])) {
+if (! empty($_ENV['VERCEL']) || ! empty($_SERVER['VERCEL']) || getenv('VERCEL')) {
     $vercelStorage = '/tmp/storage';
     foreach ([
         $vercelStorage . '/app/public',
