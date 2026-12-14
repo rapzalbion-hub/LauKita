@@ -113,6 +113,11 @@ class PaymentService
         }
         return DB::transaction(function () use ($payment, $approved, $notes, $verifierId) {
             $order = Order::lockForUpdate()->findOrFail($payment->order_id);
+            if (in_array($order->status, ['dibatalkan', 'ditolak'], true)) {
+                throw \Illuminate\Validation\ValidationException::withMessages([
+                    'payment' => 'Pembayaran tidak dapat diverifikasi karena pesanan ini sudah dibatalkan atau ditolak.',
+                ]);
+            }
             if ($payment->verification_status !== 'pending') {
                 throw \Illuminate\Validation\ValidationException::withMessages(['payment' => 'Pembayaran ini sudah diverifikasi sebelumnya.']);
             }

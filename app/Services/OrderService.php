@@ -633,6 +633,16 @@ class OrderService
             if ($newStatus === 'dikonfirmasi' && ! $order->confirmed_at) {
                 $updateData['confirmed_at'] = now();
             }
+            if (in_array($newStatus, ['dibatalkan', 'ditolak'], true)) {
+                $updateData['cancelled_at'] = $order->cancelled_at ?? now();
+                $updateData['cancelled_by'] = $order->cancelled_by ?? ($actorId ?? auth()->id());
+                if (filled($notes)) {
+                    $updateData['cancellation_reason'] = $notes;
+                }
+                if ((float) $order->paid_amount <= 0) {
+                    $updateData['payment_status'] = 'belum_bayar';
+                }
+            }
             if ($notes && auth()->user()?->isOwner()) {
                 $updateData['owner_notes'] = $notes;
             }
@@ -640,6 +650,16 @@ class OrderService
             $order->update($updateData);
 
             if (in_array($newStatus, ['dibatalkan', 'ditolak'], true)) {
+                $order->payments()
+                    ->where('verification_status', 'pending')
+                    ->update([
+                        'verification_status' => 'rejected',
+                        'verified_by' => $actorId ?? auth()->id(),
+                        'verified_at' => now(),
+                        'notes' => $newStatus === 'ditolak'
+                            ? 'Otomatis ditolak karena pesanan ditolak.'
+                            : 'Otomatis dibatalkan karena pesanan dibatalkan.',
+                    ]);
                 $this->syncScheduleBookedCount($order->delivery_date->toDateString());
             }
 

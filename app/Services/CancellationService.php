@@ -113,7 +113,18 @@ class CancellationService
                 $paymentStatus = $policy['refund_amount'] >= (float) $order->paid_amount
                     ? 'refund_penuh'
                     : 'refund_sebagian';
+            } elseif ((float) $order->paid_amount <= 0) {
+                $paymentStatus = 'belum_bayar';
             }
+
+            $order->payments()
+                ->where('verification_status', 'pending')
+                ->update([
+                    'verification_status' => 'rejected',
+                    'verified_by' => $actorId,
+                    'verified_at' => $timestamp,
+                    'notes' => 'Otomatis dibatalkan karena pesanan dibatalkan.',
+                ]);
 
             $order->update([
                 'status' => 'dibatalkan',
