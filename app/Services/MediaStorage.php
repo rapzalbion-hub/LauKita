@@ -94,16 +94,11 @@ class MediaStorage
 
     private static function supabaseHeaders(string $key, array $extra = []): array
     {
-        $headers = array_merge([
+        return array_merge([
             'apikey' => $key,
+            'Authorization' => 'Bearer ' . $key,
             'User-Agent' => 'LauKita-Server/1.0',
         ], $extra);
-
-        if (! str_starts_with($key, 'sb_')) {
-            $headers['Authorization'] = 'Bearer ' . $key;
-        }
-
-        return $headers;
     }
 
     public static function exists(?string $path): bool
