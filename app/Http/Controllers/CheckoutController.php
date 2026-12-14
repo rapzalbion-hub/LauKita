@@ -426,6 +426,7 @@ class CheckoutController extends Controller
             'qrisImageUrl' => $this->resolveQrisImageUrl(),
             'businessAddress' => Setting::getValue('business_address', 'Jl. Panglima Sudirman No. 45, Bojonegoro'),
             'operatingHours' => Setting::getValue('operating_hours', 'Senin - Minggu, 07:00 - 20:00 WIB'),
+            'selectedPaymentPlan' => old('payment_plan', $wizard['payment_plan'] ?? 'dp'),
             'selectedPaymentMethod' => old('payment_method', $wizard['payment_method'] ?? 'transfer_bank'),
             'senderBank' => old('sender_bank', $wizard['sender_bank'] ?? ''),
             'paymentNotes' => old('payment_notes', $wizard['payment_notes'] ?? ''),
@@ -457,6 +458,7 @@ class CheckoutController extends Controller
         }
 
         $validated = $request->validate([
+            'payment_plan' => ['nullable', Rule::in(['dp', 'full'])],
             'payment_method' => ['required', Rule::in(array_keys(OrderService::SUPPORTED_PAYMENT_METHODS))],
             'sender_bank' => ['nullable', 'string', 'max:80'],
             'proof_file' => [
@@ -476,6 +478,8 @@ class CheckoutController extends Controller
         ]);
 
         // Keep payment preference in wizard state in case order validation redirects back.
+        $paymentPlan = $validated['payment_plan'] ?? 'dp';
+        $wizard['payment_plan'] = $paymentPlan;
         $wizard['payment_method'] = $validated['payment_method'];
         $wizard['sender_bank'] = filled($validated['sender_bank'] ?? null) ? trim($validated['sender_bank']) : null;
         $wizard['payment_notes'] = filled($validated['payment_notes'] ?? null) ? trim($validated['payment_notes']) : null;
@@ -519,7 +523,9 @@ class CheckoutController extends Controller
                 'delivery_time' => $wizard['delivery_time'],
                 'notes' => ! empty($orderNotesParts) ? implode(' | ', $orderNotesParts) : null,
                 'items' => $itemsPayload,
+                'payment_plan' => $paymentPlan,
                 'initial_payment' => $proofPath ? [
+                    'payment_plan' => $paymentPlan,
                     'payment_method' => $validated['payment_method'],
                     'sender_bank' => $wizard['sender_bank'],
                     'proof_path' => $proofPath,
