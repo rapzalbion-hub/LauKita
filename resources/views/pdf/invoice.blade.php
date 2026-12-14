@@ -12,9 +12,25 @@
         th { background: #FFF7EC; color: #402719; font-weight: bold; }
         .right { text-align: right; }
         .summary { margin-top: 16px; width: 320px; margin-left: auto; }
+        .cancel-box { margin-top: 14px; padding: 10px 12px; border: 1px solid #FCA5A5; background: #FEF2F2; color: #7F1D1D; }
+        .cancel-title { font-weight: bold; font-size: 13px; margin-bottom: 4px; color: #991B1B; }
     </style>
 </head>
 <body>
+    @php
+        $isCancelledOrRejected = in_array($order->status, ['dibatalkan', 'ditolak'], true)
+            || filled($order->cancellation_reason)
+            || $order->refund !== null;
+        $cancelReason = $order->cancellation_reason ?: ($order->refund?->reason ?: null);
+        $cancelledAt = $order->cancelled_at ?: $order->refund?->cancelled_at;
+        $refundStatusLabel = match ($order->refund?->status) {
+            'completed', 'processed' => 'Dana Sudah Dikembalikan',
+            'pending', 'pending_refund' => 'Menunggu Pengembalian Dana',
+            'no_refund', 'not_applicable' => 'Tidak Ada Pengembalian Dana (Non-Refundable)',
+            default => $order->refund?->status ? ucfirst(str_replace('_', ' ', (string) $order->refund->status)) : null,
+        };
+    @endphp
+
     <div class="header">
         <div class="title">{{ \App\Models\Setting::getValue('business_name', 'LauKita Catering') }}</div>
         <div>{{ \App\Models\Setting::getValue('business_address', 'Bojonegoro') }} | WA: {{ \App\Models\Setting::getValue('business_whatsapp', '081234567801') }}</div>
@@ -27,6 +43,38 @@
         <strong>Tanggal &amp; Jam Pengiriman:</strong> {{ $order->delivery_date->format('d/m/Y') }}, {{ $order->delivery_time }} WIB<br>
         <strong>Status Pesanan:</strong> {{ $order->status_label }} ({{ $order->payment_status_label }})
     </p>
+
+    @if($isCancelledOrRejected)
+        <div class="cancel-box">
+            <div class="cancel-title">{{ $order->status === 'ditolak' ? 'PESANAN DITOLAK' : 'PESANAN DIBATALKAN' }}</div>
+            @if($cancelledAt)
+                <div><strong>Waktu:</strong> {{ $cancelledAt->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB</div>
+            @endif
+            <div><strong>Alasan {{ $order->status === 'ditolak' ? 'Penolakan' : 'Pembatalan' }}:</strong> {{ $cancelReason ?: 'Tidak ada keterangan.' }}</div>
+            @if($order->refund)
+                <div style="margin-top: 4px;">
+                    <strong>Status Refund:</strong> {{ $refundStatusLabel }}
+                    @if($order->refund->refund_number)
+                        ({{ $order->refund->refund_number }})
+                    @endif
+                </div>
+                @if((float) $order->refund->refund_amount > 0)
+                    <div>
+                        <strong>Nominal Refund:</strong> Rp{{ number_format((float) $order->refund->refund_amount, 0, ',', '.') }} ({{ (int) $order->refund->refund_percentage }}%)
+                        @if($order->refund->refund_method)
+                            &middot; Metode: {{ strtoupper(str_replace('_', ' ', (string) $order->refund->refund_method)) }}
+                        @endif
+                        @if($order->refund->processed_at)
+                            &middot; Diproses: {{ $order->refund->processed_at->timezone('Asia/Jakarta')->format('d/m/Y H:i') }} WIB
+                        @endif
+                    </div>
+                @endif
+                @if($order->refund->notes)
+                    <div><strong>Catatan Refund:</strong> {{ $order->refund->notes }}</div>
+                @endif
+            @endif
+        </div>
+    @endif
 
     <table>
         <thead>
@@ -70,6 +118,12 @@
             <td>Sudah Dibayar</td>
             <td class="right">Rp{{ number_format((float) $order->paid_amount, 0, ',', '.') }}</td>
         </tr>
+        @if((float) $order->refunded_amount > 0 || (float) ($order->refund?->refund_amount ?? 0) > 0)
+            <tr>
+                <td>Dana Refund ({{ $order->refund?->status === 'completed' ? 'Selesai' : 'Terjadwal' }})</td>
+                <td class="right">Rp{{ number_format((float) ($order->refunded_amount > 0 ? $order->refunded_amount : $order->refund->refund_amount), 0, ',', '.') }}</td>
+            </tr>
+        @endif
         <tr>
             <td><strong>Sisa Pelunasan</strong></td>
             <td class="right"><strong>Rp{{ number_format((float) $order->remaining_amount, 0, ',', '.') }}</strong></td>
