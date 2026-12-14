@@ -100,11 +100,14 @@ class MediaStorage
             return true;
         }
 
-        if (self::isSupabaseEnabled()) {
+        $cleanPath = ltrim($trimmed, '/');
+        if (str_starts_with($cleanPath, 'images/') && is_file(public_path($cleanPath))) {
             return true;
         }
 
-        $cleanPath = ltrim($trimmed, '/');
+        if (self::isSupabaseEnabled()) {
+            return true;
+        }
 
         return Storage::disk('public')->exists($cleanPath) || is_file(public_path('storage/' . $cleanPath));
     }
@@ -121,6 +124,9 @@ class MediaStorage
         }
 
         $cleanPath = ltrim($trimmed, '/');
+        if (str_starts_with($cleanPath, 'images/') && is_file(public_path($cleanPath))) {
+            return asset($cleanPath);
+        }
 
         if (self::isSupabaseEnabled()) {
             $baseUrl = rtrim((string) config('filesystems.supabase.url'), '/');

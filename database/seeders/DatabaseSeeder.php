@@ -650,17 +650,20 @@ class DatabaseSeeder extends Seeder
             ],
         ], $today->copy()->subDays(10));
 
+        $order1 = $orderService->confirmOrder($order1, 'Pesanan diperiksa dan dikonfirmasi.', $owner->id);
         $paymentService->submitPayment($order1, [
             'transaction_type' => 'dp',
+            'amount' => (float) $order1->dp_amount,
             'payment_method' => 'transfer_bank',
             'sender_bank' => 'BCA',
             'auto_verify' => true,
             'verified_by' => $owner->id,
             'notes' => 'DP 50% terverifikasi via mutasi BCA',
         ]);
+        $order1->refresh();
         $orderService->updateOrderStatus($order1, 'dalam_produksi', 'Sedang dimasak di dapur utama.', $owner->id);
 
-        // Pesanan Contoh 2: Untuk Hari Ini (Dikonfirmasi - 80 Paket A = 80 Box)
+        // Pesanan Contoh 2: Untuk Hari Ini (Lunas & Terkonfirmasi - 80 Paket A = 80 Box)
         $order2 = $orderService->createOrder([
             'customer_name' => 'Budi Santoso (Kantor Kecamatan)',
             'customer_whatsapp' => '081345678912',
@@ -674,18 +677,18 @@ class DatabaseSeeder extends Seeder
             ],
         ], $today->copy()->subDays(5));
 
+        $order2 = $orderService->confirmOrder($order2, 'Pesanan lunas dan siap diproduksi.', $owner->id);
         $paymentService->submitPayment($order2, [
             'transaction_type' => 'pelunasan',
-            'amount' => $order2->total_amount,
+            'amount' => (float) $order2->total_amount,
             'payment_method' => 'transfer_bank',
             'sender_bank' => 'BRI',
             'auto_verify' => true,
             'verified_by' => $owner->id,
             'notes' => 'Pembayaran langsung lunas 100%',
         ]);
-        $orderService->updateOrderStatus($order2, 'dikonfirmasi', 'Pesanan lunas dan siap diproduksi.', $owner->id);
 
-        // Pesanan Contoh 3: Untuk H+4 (Menunggu Verifikasi DP - 40 Paket B)
+        // Pesanan Contoh 3: Untuk H+4 (Menunggu Verifikasi DP - 40 Paket B + 1 Tumpeng Mini)
         $order3 = $orderService->createOrder([
             'customer_name' => 'Sari Puspita',
             'customer_whatsapp' => '081399887766',
@@ -700,9 +703,11 @@ class DatabaseSeeder extends Seeder
             ],
         ], $today);
 
+        $order3 = $orderService->confirmOrder($order3, 'Pesanan dikonfirmasi, menunggu verifikasi DP QRIS.', $owner->id);
         $paymentService->submitPayment($order3, [
             'transaction_type' => 'dp',
             'payment_method' => 'qris',
+            'proof_path' => 'images/paketB.webp',
             'auto_verify' => false,
             'notes' => 'Transfer QRIS DP 50%',
         ]);
