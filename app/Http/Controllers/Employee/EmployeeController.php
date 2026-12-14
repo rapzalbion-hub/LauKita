@@ -278,7 +278,7 @@ class EmployeeController extends Controller
 
         if ($request->hasFile('proof_file')) {
             $file = $request->file('proof_file');
-            $path = $file->store('tasks', 'public');
+            $path = \App\Services\MediaStorage::store($file, 'tasks');
             TaskAttachment::create([
                 'employee_task_id' => $task->id,
                 'uploaded_by' => $user->id,
@@ -391,7 +391,7 @@ class EmployeeController extends Controller
 
         $receiptPath = null;
         if ($request->hasFile('receipt_photo')) {
-            $receiptPath = $request->file('receipt_photo')->store('purchases/receipts', 'public');
+            $receiptPath = \App\Services\MediaStorage::store($request->file('receipt_photo'), 'purchases/receipts');
         }
 
         $purchase = $this->inventoryService->recordPurchase([
@@ -507,7 +507,9 @@ class EmployeeController extends Controller
         ]);
 
         $existing = $order->qualityCheck;
-        $photoPath = $request->file('photo')?->store('quality-control', 'public') ?? $existing?->photo_path;
+        $photoPath = $request->hasFile('photo')
+            ? \App\Services\MediaStorage::store($request->file('photo'), 'quality-control')
+            : $existing?->photo_path;
         $values = [];
         foreach (OrderQualityCheck::CHECKS as $field) {
             $values[$field] = filter_var($validated[$field] ?? false, FILTER_VALIDATE_BOOLEAN);

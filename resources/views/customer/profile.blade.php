@@ -25,7 +25,7 @@
                 <div class="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center">
                     <div class="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-cream-100 text-2xl font-extrabold text-forest-900">
                         @if($user->avatar_path)
-                            <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($user->avatar_path) }}" alt="Foto profil {{ $user->name }}" width="96" height="96" class="h-full w-full object-cover">
+                            <img src="{{ \App\Services\MediaStorage::url($user->avatar_path) }}" alt="Foto profil {{ $user->name }}" width="96" height="96" class="h-full w-full object-cover">
                         @else
                             {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($user->name, 0, 1)) }}
                         @endif

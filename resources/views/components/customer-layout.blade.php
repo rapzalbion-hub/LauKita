@@ -99,7 +99,7 @@
                             <button type="button" @click="customerProfileOpen = !customerProfileOpen" :aria-expanded="customerProfileOpen.toString()" aria-controls="mobile-customer-account" class="flex min-h-12 w-full items-center gap-3 rounded-lg px-3 py-2 text-left hover:bg-cream-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-terracotta">
                                 <span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-forest-200 bg-white text-sm font-bold text-dark-brown">
                                     @if(auth()->user()->avatar_path)
-                                        <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url(auth()->user()->avatar_path) }}" alt="" class="h-full w-full object-cover">
+                                        <img src="{{ \App\Services\MediaStorage::url(auth()->user()->avatar_path) }}" alt="" class="h-full w-full object-cover">
                                     @else
                                         {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr(auth()->user()->name, 0, 1)) }}
                                     @endif

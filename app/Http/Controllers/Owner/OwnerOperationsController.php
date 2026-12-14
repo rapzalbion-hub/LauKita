@@ -252,12 +252,12 @@ class OwnerOperationsController extends Controller
 
         $receiptPath = null;
         if ($request->hasFile('receipt_photo')) {
-            $receiptPath = $request->file('receipt_photo')->store('purchases/receipts', 'public');
+            $receiptPath = \App\Services\MediaStorage::store($request->file('receipt_photo'), 'purchases/receipts');
         }
 
         $proofPath = null;
         if ($request->hasFile('payment_proof')) {
-            $proofPath = $request->file('payment_proof')->store('purchases/proofs', 'public');
+            $proofPath = \App\Services\MediaStorage::store($request->file('payment_proof'), 'purchases/proofs');
         }
 
         $purchase = $this->inventoryService->recordPurchase([
@@ -678,15 +678,13 @@ class OwnerOperationsController extends Controller
 
         $previousQrisPath = Setting::getValue('qris_image_path');
         if ($request->hasFile('qris_image')) {
-            $newQrisPath = $request->file('qris_image')->store('settings/qris', 'public');
+            $newQrisPath = \App\Services\MediaStorage::store($request->file('qris_image'), 'settings/qris');
             Setting::setValue('qris_image_path', $newQrisPath, 'payment', 'string', 'Gambar QRIS Resmi');
-            if ($previousQrisPath && Storage::disk('public')->exists($previousQrisPath)) {
-                Storage::disk('public')->delete($previousQrisPath);
+            if ($previousQrisPath) {
+                \App\Services\MediaStorage::delete($previousQrisPath);
             }
         } elseif ($request->boolean('remove_qris_image') && $previousQrisPath) {
-            if (Storage::disk('public')->exists($previousQrisPath)) {
-                Storage::disk('public')->delete($previousQrisPath);
-            }
+            \App\Services\MediaStorage::delete($previousQrisPath);
             Setting::setValue('qris_image_path', null, 'payment', 'string', 'Gambar QRIS Resmi');
         }
 

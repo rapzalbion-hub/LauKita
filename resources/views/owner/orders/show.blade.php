@@ -193,7 +193,7 @@
                                     </p>
                                     <p class="text-xs text-slate-600">{{ $pay->transaction_date->translatedFormat('d M Y H:i') }} {{ $pay->notes ? "- {$pay->notes}" : '' }}</p>
                                     @if($pay->proof_path)
-                                        <a href="{{ asset('storage/' . $pay->proof_path) }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs font-bold text-forest-800 underline">
+                                        <a href="{{ \App\Services\MediaStorage::url($pay->proof_path) }}" target="_blank" rel="noopener noreferrer" class="mt-1 inline-block text-xs font-bold text-forest-800 underline">
                                             Lihat File Bukti Transfer
                                         </a>
                                     @endif
@@ -336,7 +336,7 @@
 
                         @if($order->refund->proof_path)
                             <div class="pt-1">
-                                <a href="{{ asset('storage/' . $order->refund->proof_path) }}"
+                                <a href="{{ \App\Services\MediaStorage::url($order->refund->proof_path) }}"
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    class="btn-forest-outline inline-flex min-h-11 items-center gap-1.5 px-3 py-2 text-xs font-bold">

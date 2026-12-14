@@ -187,7 +187,7 @@ class OwnerOrderController extends Controller
 
         $proofPath = null;
         if ($request->hasFile('proof_file')) {
-            $proofPath = $request->file('proof_file')->store('refunds', 'public');
+            $proofPath = \App\Services\MediaStorage::store($request->file('proof_file'), 'refunds');
         }
 
         $this->cancellationService->markRefundCompleted($refund, [

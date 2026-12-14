@@ -162,7 +162,7 @@ class EmployeeOrderController extends Controller
         $initialAmount = (float) ($validated['initial_payment_amount'] ?? 0);
         if ($initialAmount >= 1000) {
             $proofPath = $request->hasFile('initial_proof_file')
-                ? $request->file('initial_proof_file')->store('payments', 'public')
+                ? \App\Services\MediaStorage::store($request->file('initial_proof_file'), 'payments')
                 : null;
 
             $this->paymentService->submitPayment($order, [
@@ -266,7 +266,7 @@ class EmployeeOrderController extends Controller
         ]);
 
         $proofPath = $request->hasFile('proof_file')
-            ? $request->file('proof_file')->store('payments', 'public')
+            ? \App\Services\MediaStorage::store($request->file('proof_file'), 'payments')
             : null;
 
         $this->paymentService->submitPayment($order, [

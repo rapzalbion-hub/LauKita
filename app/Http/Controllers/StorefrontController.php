@@ -309,7 +309,7 @@ class StorefrontController extends Controller
 
         $proofPath = null;
         if ($request->hasFile('proof_file')) {
-            $proofPath = $request->file('proof_file')->store('payments', 'public');
+            $proofPath = \App\Services\MediaStorage::store($request->file('proof_file'), 'payments');
         }
 
         $this->paymentService->submitPayment($order, [

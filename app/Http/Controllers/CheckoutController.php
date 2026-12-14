@@ -483,7 +483,7 @@ class CheckoutController extends Controller
 
         $proofPath = null;
         if ($validated['payment_method'] !== 'tunai' && $request->hasFile('proof_file')) {
-            $proofPath = $request->file('proof_file')->store('payments', 'public');
+            $proofPath = \App\Services\MediaStorage::store($request->file('proof_file'), 'payments');
         }
 
         $itemsPayload = collect($cart)
@@ -528,7 +528,7 @@ class CheckoutController extends Controller
             ]);
         } catch (\Throwable $e) {
             if ($proofPath) {
-                Storage::disk('public')->delete($proofPath);
+                \App\Services\MediaStorage::delete($proofPath);
             }
             throw $e;
         }
@@ -772,8 +772,8 @@ class CheckoutController extends Controller
     protected function resolveQrisImageUrl(): ?string
     {
         $path = Setting::getValue('qris_image_path');
-        if ($path && Storage::disk('public')->exists($path)) {
-            return Storage::disk('public')->url($path);
+        if ($path && \App\Services\MediaStorage::exists($path)) {
+            return \App\Services\MediaStorage::url($path);
         }
 
         return null;

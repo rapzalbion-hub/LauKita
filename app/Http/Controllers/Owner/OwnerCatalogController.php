@@ -43,7 +43,7 @@ class OwnerCatalogController extends Controller
 
         $photoPath = null;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('products', 'public');
+            $photoPath = \App\Services\MediaStorage::store($request->file('photo'), 'products');
         }
 
         $product = Product::create([
@@ -86,7 +86,7 @@ class OwnerCatalogController extends Controller
 
         $photoPath = $product->photo_path;
         if ($request->hasFile('photo')) {
-            $photoPath = $request->file('photo')->store('products', 'public');
+            $photoPath = \App\Services\MediaStorage::store($request->file('photo'), 'products');
         }
 
         $product->update([

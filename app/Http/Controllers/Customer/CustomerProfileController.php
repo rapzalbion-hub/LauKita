@@ -31,7 +31,7 @@ class CustomerProfileController extends Controller
         $user->update(['avatar_path' => $newPath]);
 
         if ($previousPath) {
-            Storage::disk('public')->delete($previousPath);
+            \App\Services\MediaStorage::delete($previousPath);
         }
 
         return back()->with('success', 'Foto profil berhasil diperbarui.');

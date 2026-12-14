@@ -6,8 +6,8 @@
 
     if ($photoPath && str_starts_with($photoPath, 'images/') && is_file(public_path($photoPath))) {
         $imgSrc = asset($photoPath);
-    } elseif ($photoPath && is_file(public_path('storage/' . $photoPath))) {
-        $imgSrc = asset('storage/' . $photoPath);
+    } elseif ($photoPath && \App\Services\MediaStorage::exists($photoPath)) {
+        $imgSrc = \App\Services\MediaStorage::url($photoPath);
     } elseif (str_contains($upperCode, 'TMP-BESAR') || str_contains($lowerName, 'tumpeng besar')) {
         $imgSrc = asset('images/tumpengBesar.webp');
     } elseif (str_contains($upperCode, 'TMP') || str_contains($lowerName, 'tumpeng')) {

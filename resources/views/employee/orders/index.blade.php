@@ -74,7 +74,7 @@
                                     <a class="btn-neutral min-h-11 px-3.5 py-2 text-xs font-bold"
                                        target="_blank"
                                        rel="noopener noreferrer"
-                                       href="{{ asset('storage/'.$payment->proof_path) }}">
+                                       href="{{ \App\Services\MediaStorage::url($payment->proof_path) }}">
                                         <x-icon name="receipt" class="h-4 w-4" />
                                         <span>Lihat Bukti</span>
                                     </a>

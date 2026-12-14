@@ -76,7 +76,7 @@
                             </div>
                             <div class="flex flex-wrap items-center gap-2 shrink-0">
                                 @if($purchase->receipt_photo_path)
-                                    <a href="{{ asset('storage/' . $purchase->receipt_photo_path) }}"
+                                    <a href="{{ \App\Services\MediaStorage::url($purchase->receipt_photo_path) }}"
                                        target="_blank"
                                        rel="noopener noreferrer"
                                        class="btn-neutral min-h-11 px-3 py-2 text-xs font-semibold">

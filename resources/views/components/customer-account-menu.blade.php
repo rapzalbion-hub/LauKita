@@ -11,7 +11,7 @@
             class="inline-flex min-h-11 max-w-44 items-center gap-2 rounded-lg border px-2 py-2 text-sm font-semibold text-warm-brown shadow-sm transition-colors hover:border-terracotta hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta sm:px-2.5">
         <span class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-cream-100 text-xs font-extrabold text-dark-brown" aria-hidden="true">
             @if($accountUser->avatar_path)
-                <img src="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($accountUser->avatar_path) }}" alt="" width="32" height="32" class="h-full w-full object-cover">
+                <img src="{{ \App\Services\MediaStorage::url($accountUser->avatar_path) }}" alt="" width="32" height="32" class="h-full w-full object-cover">
             @else
                 {{ \Illuminate\Support\Str::upper(\Illuminate\Support\Str::substr($accountUser->name, 0, 1)) }}
             @endif

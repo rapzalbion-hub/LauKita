@@ -280,7 +280,7 @@
                                                 <ul class="mt-1 flex flex-wrap gap-2">
                                                     @foreach($task->attachments as $attachment)
                                                         <li>
-                                                            <a href="{{ \Illuminate\Support\Facades\Storage::url($attachment->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-forest-200 bg-white px-3 text-xs font-semibold text-forest-800 underline-offset-2 hover:underline">
+                                                            <a href="{{ \App\Services\MediaStorage::url($attachment->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-9 items-center gap-1 rounded-lg border border-forest-200 bg-white px-3 text-xs font-semibold text-forest-800 underline-offset-2 hover:underline">
                                                                 <x-icon name="receipt" class="h-4 w-4" />
                                                                 {{ $attachment->file_name ?: 'Lihat bukti' }}
                                                             </a>
@@ -655,7 +655,7 @@
                                 </td>
                                 <td class="px-4 py-3.5 text-right align-top">
                                     @if($pur->receipt_photo_path)
-                                        <a href="{{ asset('storage/' . $pur->receipt_photo_path) }}"
+                                        <a href="{{ \App\Services\MediaStorage::url($pur->receipt_photo_path) }}"
                                            target="_blank"
                                            rel="noopener noreferrer"
                                            class="btn-neutral inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 text-xs font-bold">

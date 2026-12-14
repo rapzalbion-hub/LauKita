@@ -103,7 +103,7 @@
                             <div class="mx-4 mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800 sm:mx-5"><strong>Catatan kurir:</strong> {{ $task->employee_notes }}</div>
                         @endif
                     @endif
-                    @if($task->attachments->isNotEmpty())<div class="mx-4 mb-4 flex flex-wrap gap-2 sm:mx-5">@foreach($task->attachments as $attachment)<a href="{{ \Illuminate\Support\Facades\Storage::disk('public')->url($attachment->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-10 items-center text-sm font-bold text-forest-800 underline">{{ $attachment->caption ?: 'Lihat bukti pengiriman' }}</a>@endforeach</div>@endif
+                    @if($task->attachments->isNotEmpty())<div class="mx-4 mb-4 flex flex-wrap gap-2 sm:mx-5">@foreach($task->attachments as $attachment)<a href="{{ \App\Services\MediaStorage::url($attachment->file_path) }}" target="_blank" rel="noopener noreferrer" class="inline-flex min-h-10 items-center text-sm font-bold text-forest-800 underline">{{ $attachment->caption ?: 'Lihat bukti pengiriman' }}</a>@endforeach</div>@endif
                     <div class="grid min-w-0 gap-3 border-t border-cream-200 bg-cream-50/60 p-4 sm:p-5">
                         @if(in_array($status, ['pending', 'dalam_proses'], true) || ($status === 'bermasalah' && $order?->status === 'pengiriman_bermasalah'))
                             <form method="POST" action="{{ route('employee.tasks.status', $task) }}">@csrf<input type="hidden" name="status" value="dalam_perjalanan"><button type="submit" class="btn-forest min-h-11 w-full justify-center sm:w-auto sm:px-6">{{ $status === 'bermasalah' ? 'Lanjutkan Pengiriman' : 'Mulai Pengiriman' }}</button></form>

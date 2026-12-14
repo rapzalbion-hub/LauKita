@@ -136,7 +136,7 @@
                             @endif
                             @if($order->refund->proof_path)
                                 <div class="pt-1">
-                                    <a href="{{ asset('storage/' . $order->refund->proof_path) }}"
+                                    <a href="{{ \App\Services\MediaStorage::url($order->refund->proof_path) }}"
                                        target="_blank"
                                        rel="noopener noreferrer"
                                        class="btn-forest-outline inline-flex min-h-11 items-center gap-1.5 px-3.5 py-2 text-xs font-bold">

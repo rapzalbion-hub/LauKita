@@ -16,9 +16,29 @@
                     <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus placeholder="email@domain.com" class="input-catering">
                 </div>
 
-                <div>
+                <div x-data="{ showPassword: false }">
                     <label for="password" class="block text-sm font-semibold text-slate-800 mb-1">Kata Sandi</label>
-                    <input type="password" id="password" name="password" required placeholder="Masukkan kata sandi" class="input-catering">
+                    <div class="relative">
+                        <input :type="showPassword ? 'text' : 'password'"
+                               type="password"
+                               id="password"
+                               name="password"
+                               required
+                               placeholder="Masukkan kata sandi"
+                               class="input-catering pr-12">
+                        <button type="button"
+                                @click="showPassword = !showPassword"
+                                :aria-label="showPassword ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'"
+                                :aria-pressed="showPassword.toString()"
+                                class="absolute inset-y-0 right-1 my-auto inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-cream-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-terracotta">
+                            <span x-show="!showPassword">
+                                <x-icon name="eye" class="h-5 w-5" />
+                            </span>
+                            <span x-show="showPassword" style="display: none;">
+                                <x-icon name="eye-off" class="h-5 w-5" />
+                            </span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="flex items-center justify-between">

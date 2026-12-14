@@ -169,7 +169,7 @@
                                 @if($payment->proof_path)
                                     <a target="_blank"
                                        rel="noopener noreferrer"
-                                       href="{{ asset('storage/'.$payment->proof_path) }}"
+                                       href="{{ \App\Services\MediaStorage::url($payment->proof_path) }}"
                                        class="btn-neutral min-h-10 px-3 py-1.5 text-xs font-bold">
                                         <x-icon name="receipt" class="h-4 w-4" />
                                         <span>Buka Bukti</span>
@@ -308,7 +308,7 @@
                         @endif
                         @if($order->refund->proof_path)
                             <div class="pt-1">
-                                <a href="{{ asset('storage/' . $order->refund->proof_path) }}"
+                                <a href="{{ \App\Services\MediaStorage::url($order->refund->proof_path) }}"
                                    target="_blank"
                                    rel="noopener noreferrer"
                                    class="btn-forest-outline inline-flex min-h-10 items-center gap-1.5 px-3 py-1.5 text-xs font-bold">

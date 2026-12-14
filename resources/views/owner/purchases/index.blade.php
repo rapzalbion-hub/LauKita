@@ -59,7 +59,7 @@
                             @if($pur->receipt_photo_path || $pur->payment_proof_path)
                                 <div class="mt-2.5 flex flex-wrap items-center gap-3">
                                     @if($pur->receipt_photo_path)
-                                        <a href="{{ asset('storage/' . $pur->receipt_photo_path) }}"
+                                        <a href="{{ \App\Services\MediaStorage::url($pur->receipt_photo_path) }}"
                                            target="_blank"
                                            rel="noopener noreferrer"
                                            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-forest-800 hover:border-forest-700 hover:bg-cream-50">
@@ -68,7 +68,7 @@
                                         </a>
                                     @endif
                                     @if($pur->payment_proof_path)
-                                        <a href="{{ asset('storage/' . $pur->payment_proof_path) }}"
+                                        <a href="{{ \App\Services\MediaStorage::url($pur->payment_proof_path) }}"
                                            target="_blank"
                                            rel="noopener noreferrer"
                                            class="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-bold text-slate-700 hover:border-forest-700 hover:bg-cream-50">

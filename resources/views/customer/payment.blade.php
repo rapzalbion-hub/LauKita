@@ -5,8 +5,8 @@
         : null;
     $hasRejectedPayment = $order->payments->contains(fn ($payment) => $payment->verification_status === 'rejected');
     $qrisImagePath = \App\Models\Setting::getValue('qris_image_path');
-    $qrisImageUrl = $qrisImagePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($qrisImagePath)
-        ? \Illuminate\Support\Facades\Storage::disk('public')->url($qrisImagePath)
+    $qrisImageUrl = $qrisImagePath && \App\Services\MediaStorage::exists($qrisImagePath)
+        ? \App\Services\MediaStorage::url($qrisImagePath)
         : null;
 @endphp
 

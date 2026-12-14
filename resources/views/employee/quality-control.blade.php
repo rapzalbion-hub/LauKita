@@ -186,7 +186,7 @@
                                             <input id="qc-photo-{{ $order->id }}" name="photo" type="file" accept="image/jpeg,image/png,image/webp" @change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null" class="block w-full min-w-0 rounded-xl border border-cream-300 bg-white p-2 text-xs text-slate-700 file:mr-3 file:rounded-lg file:border-0 file:bg-cream-100 file:px-3 file:py-2 file:text-xs file:font-bold file:text-dark-brown">
                                             <template x-if="preview"><img :src="preview" alt="Pratinjau foto QC" class="mt-3 max-h-56 w-full rounded-xl border border-cream-300 object-cover"></template>
                                             @if($qc?->photo_path)
-                                                <a x-show="!preview" href="{{ asset('storage/'.$qc->photo_path) }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex min-h-10 items-center text-xs font-bold text-forest-800 underline">Lihat foto pemeriksaan tersimpan</a>
+                                                <a x-show="!preview" href="{{ \App\Services\MediaStorage::url($qc->photo_path) }}" target="_blank" rel="noopener noreferrer" class="mt-2 inline-flex min-h-10 items-center text-xs font-bold text-forest-800 underline">Lihat foto pemeriksaan tersimpan</a>
                                             @endif
                                         </div>
 
@@ -224,7 +224,7 @@
                                     @endforeach
                                 </ul>
                                 @if($qc?->notes)<p class="mt-3 break-words border-t border-emerald-200 pt-3 text-sm text-emerald-950"><strong>Catatan:</strong> {{ $qc->notes }}</p>@endif
-                                @if($qc?->photo_path)<a class="mt-3 inline-flex min-h-10 items-center text-xs font-bold text-emerald-900 underline" href="{{ asset('storage/'.$qc->photo_path) }}" target="_blank" rel="noopener noreferrer">Lihat foto QC</a>@endif
+                                @if($qc?->photo_path)<a class="mt-3 inline-flex min-h-10 items-center text-xs font-bold text-emerald-900 underline" href="{{ \App\Services\MediaStorage::url($qc->photo_path) }}" target="_blank" rel="noopener noreferrer">Lihat foto QC</a>@endif
                             </div>
                         @endif
                     </div>

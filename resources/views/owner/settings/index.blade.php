@@ -1,8 +1,8 @@
 <x-dashboard-layout title="Pengaturan Aplikasi" subtitle="Konfigurasi nama katering, rekening pembayaran, gambar QRIS, ongkir Bojonegoro, kapasitas 300 box, batas pemesanan H-3/H-7, dan kebijakan pembatalan.">
     @php
         $qrisImagePath = \App\Models\Setting::getValue('qris_image_path');
-        $qrisImageUrl = $qrisImagePath && \Illuminate\Support\Facades\Storage::disk('public')->exists($qrisImagePath)
-            ? \Illuminate\Support\Facades\Storage::disk('public')->url($qrisImagePath)
+        $qrisImageUrl = $qrisImagePath && \App\Services\MediaStorage::exists($qrisImagePath)
+            ? \App\Services\MediaStorage::url($qrisImagePath)
             : null;
     @endphp
     <form method="POST" action="{{ route('owner.settings.update') }}" enctype="multipart/form-data" class="space-y-6">

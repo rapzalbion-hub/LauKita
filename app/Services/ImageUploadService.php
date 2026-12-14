@@ -17,7 +17,7 @@ class ImageUploadService
             ->fit(800, 1067)  // 3:4 ratio
             ->encode('webp', 85);
 
-        \Storage::disk('public')->put($filename, $image);
+        MediaStorage::put($filename, (string) $image, 'image/webp');
         return $filename;
     }
 
@@ -28,7 +28,7 @@ class ImageUploadService
             ->fit(800, 1067)
             ->encode('webp', 85);
 
-        \Storage::disk('public')->put($filename, $image);
+        MediaStorage::put($filename, (string) $image, 'image/webp');
         return $filename;
     }
 
@@ -39,7 +39,7 @@ class ImageUploadService
             ->resize(1200, null, function ($c) { $c->aspectRatio(); $c->upsize(); })
             ->encode('jpg', 90);
 
-        \Storage::disk('public')->put($filename, $image);
+        MediaStorage::put($filename, (string) $image, 'image/jpeg');
         return $filename;
     }
 
@@ -50,12 +50,12 @@ class ImageUploadService
             ->fit(400, 400)
             ->encode('webp', 85);
 
-        \Storage::disk('public')->put($filename, $image);
+        MediaStorage::put($filename, (string) $image, 'image/webp');
         return $filename;
     }
 
     public function deleteFile(string $path): void
     {
-        \Storage::disk('public')->delete($path);
+        MediaStorage::delete($path);
     }
 }
