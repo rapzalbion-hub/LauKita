@@ -673,6 +673,21 @@ class OrderService
             $updated->user->notify(new CateringDatabaseNotification($notice[0], $notice[1], 'status_pesanan', '/my-orders'));
         }
 
+        if ($newStatus === 'packing') {
+            $qcStaff = User::where('role', 'karyawan')->where('employee_type', 'packing_qc')->where('is_active', true)->get();
+            if ($qcStaff->isNotEmpty()) {
+                $isReworkReturn = $updated->qualityCheck?->result === 'needs_rework';
+                Notification::send($qcStaff, new CateringDatabaseNotification(
+                    $isReworkReturn ? 'Pesanan Siap Diperiksa Ulang (QC)' : 'Pesanan Siap Diperiksa QC',
+                    $isReworkReturn
+                        ? "Pesanan {$updated->order_number} selesai diperbaiki dapur dan siap diperiksa ulang."
+                        : "Pesanan {$updated->order_number} ({$updated->customer_name}) masuk tahap packing dan siap diperiksa QC.",
+                    'siap_qc',
+                    '/employee/quality-control'
+                ));
+            }
+        }
+
         return $updated;
     }
 

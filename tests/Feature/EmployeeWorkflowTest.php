@@ -1128,6 +1128,15 @@ class EmployeeWorkflowTest extends TestCase
             ->getContent();
         $this->assertSame(1, substr_count($shoppingHtml, 'aria-current="page"'));
 
+        $otherTaskHtml = $this->actingAs($buyer)
+            ->get(route('employee.dashboard', ['type' => 'umum']))
+            ->assertOk()
+            ->assertSee('Tugas Lain')
+            ->assertSee('Tugas Umum')
+            ->assertSee('Dokumentasi')
+            ->getContent();
+        $this->assertSame(1, substr_count($otherTaskHtml, 'aria-current="page"'));
+
         // Verify belanja_bahan task cannot be manually completed without receipt upload
         $shopTask = EmployeeTask::create([
             'title' => 'Pengadaan: Beras',
@@ -1272,6 +1281,96 @@ class EmployeeWorkflowTest extends TestCase
             ->assertOk()
             ->getContent();
         $this->assertSame(1, substr_count($dashboardHtml, 'aria-current="page"'));
+    }
+
+    public function test_qc_auto_closes_packing_task_notifies_on_packing_filters_notes_and_sidebar_active(): void
+    {
+        $chef = User::where('role', 'juru_masak')->firstOrFail();
+        $qcEmployee = User::where('employee_type', 'packing_qc')->firstOrFail();
+
+        $deliveryDate = now()->addDays(2)->toDateString();
+        $order = $this->makeOrder('dalam_produksi', [
+            'delivery_date' => $deliveryDate,
+            'confirmed_at' => now(),
+            'total_amount' => 100000,
+            'dp_amount' => 50000,
+            'paid_amount' => 50000,
+            'remaining_amount' => 50000,
+            'notes' => 'Tanpa sambal 5 box, sertakan sendok plastik',
+        ]);
+        $packingTask = EmployeeTask::create([
+            'title' => 'Packing ' . $order->order_number,
+            'task_type' => 'packing_pesanan',
+            'assigned_to' => $qcEmployee->id,
+            'order_id' => $order->id,
+            'task_date' => $deliveryDate,
+            'status' => 'pending',
+            'priority' => 'tinggi',
+        ]);
+
+        // 1. Chef moves order to packing -> notifies packing_qc staff
+        $this->actingAs($chef)
+            ->post(route('kitchen.orders.status', $order), ['status' => 'packing'])
+            ->assertRedirect();
+
+        $this->assertTrue(
+            $qcEmployee->notifications()->get()->contains(fn ($n) => ($n->data['category'] ?? null) === 'siap_qc'),
+            'Packing & QC employee should be notified when order enters packing stage.'
+        );
+
+        // 2. QC queue shows customer notes, status/date filter works
+        $this->actingAs($qcEmployee)
+            ->get(route('employee.quality-control.index', ['status' => 'waiting', 'date' => $deliveryDate]))
+            ->assertOk()
+            ->assertSee($order->order_number)
+            ->assertSee('Catatan khusus pelanggan:')
+            ->assertSee('Tanpa sambal 5 box, sertakan sendok plastik');
+
+        // 3. Cannot pass QC while order is still in kitchen rework (dalam_produksi); succeeds once Chef returns it to packing
+        $this->actingAs($qcEmployee)
+            ->post(route('employee.quality-control.store', $order), [
+                'decision' => 'rework',
+                'notes' => 'Sendok plastik belum dimasukkan.',
+            ])
+            ->assertRedirect();
+        $this->assertSame('dalam_produksi', $order->fresh()->status);
+
+        $checks = array_merge(['decision' => 'pass'], array_fill_keys(OrderQualityCheck::CHECKS, '1'));
+        $this->actingAs($qcEmployee)
+            ->post(route('employee.quality-control.store', $order), $checks)
+            ->assertSessionHasErrors('decision');
+        $this->assertSame('dalam_produksi', $order->fresh()->status);
+
+        $this->actingAs($chef)
+            ->post(route('kitchen.orders.status', $order), ['status' => 'packing'])
+            ->assertRedirect();
+
+        $this->actingAs($qcEmployee)
+            ->post(route('employee.quality-control.store', $order), $checks)
+            ->assertRedirect();
+
+        $packingTask->refresh();
+        $this->assertSame('siap_dikirim', $packingTask->status);
+        $this->assertNotNull($packingTask->completed_at);
+
+        // 4. Passed filter shows the passed order
+        $this->actingAs($qcEmployee)
+            ->get(route('employee.quality-control.index', ['status' => 'passed']))
+            ->assertOk()
+            ->assertSee($order->order_number);
+
+        // 5. Packing & QC sidebar highlight exclusivity on Tugas Lain vs Tugas Packing
+        $otherHtml = $this->actingAs($qcEmployee)
+            ->get(route('employee.dashboard', ['date' => now('Asia/Jakarta')->toDateString()]))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(1, substr_count($otherHtml, 'aria-current="page"'));
+
+        $packingHtml = $this->actingAs($qcEmployee)
+            ->get(route('employee.dashboard', ['type' => 'packing_pesanan']))
+            ->assertOk()
+            ->getContent();
+        $this->assertSame(1, substr_count($packingHtml, 'aria-current="page"'));
     }
 
     private function makeOrder(string $status, array $overrides = []): Order

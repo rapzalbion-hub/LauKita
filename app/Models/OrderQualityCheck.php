@@ -11,4 +11,5 @@ class OrderQualityCheck extends Model
     protected $casts = ['quantity_matches' => 'boolean', 'package_matches' => 'boolean', 'food_complete' => 'boolean', 'packaging_clean' => 'boolean', 'no_damaged_or_missing_food' => 'boolean', 'checked_at' => 'datetime'];
     public const CHECKS = ['quantity_matches', 'package_matches', 'food_complete', 'packaging_clean', 'no_damaged_or_missing_food'];
     public function order(): BelongsTo { return $this->belongsTo(Order::class); }
+    public function checkedBy(): BelongsTo { return $this->belongsTo(User::class, 'checked_by'); }
 }

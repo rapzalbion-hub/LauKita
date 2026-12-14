@@ -9,16 +9,6 @@
             <span class="inline-flex w-fit items-center rounded-full border border-forest-200 bg-cream-50 px-3 py-1.5 text-xs font-bold text-forest-800">{{ now()->timezone('Asia/Jakarta')->translatedFormat('l, d F Y') }}</span>
         </header>
 
-        @if(session('success'))
-            <div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">{{ session('success') }}</div>
-        @endif
-        @if($errors->any())
-            <div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900">
-                <p class="font-bold">Pemeriksaan belum tersimpan.</p>
-                <ul class="mt-1 list-inside list-disc">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
-            </div>
-        @endif
-
         <section aria-label="Ringkasan pemeriksaan" class="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
             <article class="min-w-0 rounded-2xl border border-forest-100 bg-white p-4 shadow-sm sm:p-5">
                 <p class="text-xs font-bold uppercase tracking-wide text-slate-500">Perlu Diproses</p>
@@ -41,6 +31,30 @@
                 <p class="mt-1 text-xs text-red-900">Dikembalikan ke dapur dengan catatan</p>
             </article>
         </section>
+
+        <form method="GET" action="{{ route('employee.quality-control.index') }}" class="flex min-w-0 flex-col gap-3 rounded-2xl border border-forest-100 bg-white p-4 shadow-sm sm:flex-row sm:items-end">
+            <div class="min-w-0 flex-1">
+                <label for="qc-status-filter" class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Status QC</label>
+                <select id="qc-status-filter" name="status" class="input-catering min-h-11 w-full">
+                    <option value="">Semua antrean &amp; riwayat</option>
+                    <option value="waiting" @selected(($activeStatus ?? '') === 'waiting')>Menunggu QC</option>
+                    <option value="rework" @selected(($activeStatus ?? '') === 'rework')>Perlu Perbaikan</option>
+                    <option value="passed" @selected(($activeStatus ?? '') === 'passed')>Lolos QC</option>
+                </select>
+            </div>
+            <div class="min-w-0 flex-1">
+                <label for="qc-date-filter" class="mb-1 block text-xs font-bold uppercase tracking-wide text-slate-600">Tanggal pengiriman</label>
+                <input id="qc-date-filter" type="date" name="date" value="{{ $selectedDate ?? '' }}" class="input-catering min-h-11 w-full tabular-nums">
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button type="submit" class="btn-forest min-h-11 justify-center px-5">Terapkan</button>
+                <a href="{{ route('employee.quality-control.index', array_filter(['date' => $todayDate ?? now('Asia/Jakarta')->toDateString(), 'status' => $activeStatus ?? ''])) }}"
+                   class="btn-neutral min-h-11 justify-center px-4 text-xs font-bold {{ ($selectedDate ?? '') === ($todayDate ?? now('Asia/Jakarta')->toDateString()) ? 'border-forest-700 bg-forest-50 text-forest-900' : '' }}">
+                    Hari Ini
+                </a>
+                <a href="{{ route('employee.quality-control.index') }}" class="btn-forest-outline min-h-11 justify-center px-4">Reset</a>
+            </div>
+        </form>
 
         <section class="min-w-0 space-y-4" aria-labelledby="qc-orders-heading">
             <div class="flex flex-wrap items-end justify-between gap-2">
@@ -119,6 +133,12 @@
                                     </div>
                                 @endforeach
                             </div>
+                            @if($order->notes)
+                                <div class="mt-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+                                    <strong class="block font-extrabold">Catatan khusus pelanggan:</strong>
+                                    <span class="mt-0.5 block">{{ $order->notes }}</span>
+                                </div>
+                            @endif
                         </div>
 
                         @if($isQueue)
@@ -130,6 +150,17 @@
                                             <x-icon name="chevron-left" class="h-4 w-4 -rotate-90" />
                                         </span>
                                     </summary>
+                                    @if($qcState === 'needs_rework')
+                                        @if($order->status === 'dalam_produksi')
+                                            <div class="my-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-950">
+                                                Pesanan masih diperbaiki di dapur. Tunggu Juru Masak mengubah status kembali ke Packing sebelum pemeriksaan ulang.
+                                            </div>
+                                        @elseif($order->status === 'packing')
+                                            <div class="my-3 rounded-lg border border-emerald-300 bg-emerald-50 p-3 text-xs font-semibold text-emerald-950">
+                                                Dapur telah mengembalikan pesanan ke tahap Packing. Silakan lakukan pemeriksaan ulang.
+                                            </div>
+                                        @endif
+                                    @endif
                                     @if($qcState === 'needs_rework' && $qc?->notes)
                                         <div class="my-3 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900"><strong>Catatan sebelumnya:</strong> {{ $qc->notes }}</div>
                                     @endif
@@ -161,7 +192,14 @@
 
                                         <div class="grid min-w-0 gap-2 sm:grid-cols-2">
                                             <button type="submit" name="decision" value="save" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-forest-300 bg-white px-3 py-2 text-sm font-bold text-forest-800 hover:bg-cream-50">Simpan Pemeriksaan</button>
-                                            <button type="submit" name="decision" value="pass" class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800">Lolos QC</button>
+                                            <button type="submit"
+                                                    name="decision"
+                                                    value="pass"
+                                                    @disabled($order->status !== 'packing')
+                                                    @if($order->status !== 'packing') title="Tunggu Juru Masak mengembalikan status ke Packing" @endif
+                                                    class="inline-flex min-h-11 items-center justify-center rounded-xl bg-emerald-700 px-3 py-2 text-sm font-bold text-white hover:bg-emerald-800 disabled:cursor-not-allowed disabled:opacity-50">
+                                                Lolos QC
+                                            </button>
                                             <button type="submit" name="decision" value="rework" class="inline-flex min-h-11 items-center justify-center rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm font-bold text-red-800 hover:bg-red-100 sm:col-span-2">Perlu Perbaikan</button>
                                         </div>
                                     </form>

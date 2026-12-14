@@ -82,8 +82,9 @@
             ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
         ],
         'pengadaan' => [
-            ['label' => 'Tugas Pengadaan', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'excludeType' => 'belanja_bahan'],
+            ['label' => 'Tugas Pengadaan', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'excludeTypes' => ['belanja_bahan', 'umum', 'dokumentasi']],
             ['label' => 'Belanja & Nota', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'cart', 'query' => array_merge($activeDateQuery, ['type' => 'belanja_bahan']), 'matchType' => 'belanja_bahan', 'badge' => $employeeProcurementBadge, 'badgeLabel' => 'bahan ditugaskan belanja'],
+            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'orders', 'query' => array_merge($activeDateQuery, ['type' => 'umum']), 'matchTypes' => ['umum', 'dokumentasi']],
         ],
         'pengiriman' => [
             ['label' => 'Tugas Pengiriman', 'route' => 'employee.deliveries.index', 'active' => 'employee.deliveries.*', 'icon' => 'truck', 'badge' => $employeeDeliveryBadge, 'badgeLabel' => 'pengiriman aktif'],
@@ -92,7 +93,7 @@
         'packing_qc' => [
             ['label' => 'Packing & QC', 'route' => 'employee.quality-control.index', 'active' => 'employee.quality-control.*', 'icon' => 'check-circle', 'badge' => $employeeQcBadge, 'badgeLabel' => 'pesanan menunggu QC'],
             ['label' => 'Tugas Packing', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'box', 'query' => array_merge($activeDateQuery, ['type' => 'packing_pesanan']), 'matchType' => 'packing_pesanan'],
-            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'matchRangeOrOther' => true],
+            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'excludeType' => 'packing_pesanan'],
         ],
         default => [
         ['label' => 'Dashboard Tugas', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => ['date' => '7days', 'type' => 'semua'], 'matchRangeOrOther' => true],
@@ -224,8 +225,12 @@
                                 $isActive = $reqType === 'semua' && $reqDate !== $todayDateQuery['date'];
                             } elseif (isset($item['matchType'])) {
                                 $isActive = $reqType === $item['matchType'];
+                            } elseif (! empty($item['matchTypes'])) {
+                                $isActive = in_array($reqType, $item['matchTypes'], true);
                             } elseif (isset($item['excludeType'])) {
                                 $isActive = $reqType !== $item['excludeType'];
+                            } elseif (! empty($item['excludeTypes'])) {
+                                $isActive = ! in_array($reqType, $item['excludeTypes'], true);
                             }
                         }
                     @endphp

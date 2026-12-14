@@ -152,6 +152,8 @@ class EmployeeController extends Controller
                 'persiapan_bahan' => 'Persiapan Bahan',
                 'packing_pesanan' => 'Packing',
                 'pengiriman' => 'Pengiriman',
+                'umum' => 'Tugas Umum',
+                'dokumentasi' => 'Dokumentasi',
             ]
             : match ($user->employee_type) {
                 'admin_pesanan' => [
@@ -164,14 +166,20 @@ class EmployeeController extends Controller
                     'belanja_bahan' => 'Belanja Bahan',
                     'pencatatan_pembelian' => 'Input Nota',
                     'persiapan_bahan' => 'Persiapan Bahan',
+                    'umum' => 'Tugas Umum',
+                    'dokumentasi' => 'Dokumentasi',
                 ],
                 'packing_qc' => [
                     'semua' => 'Semua Tugas',
                     'packing_pesanan' => 'Packing',
+                    'umum' => 'Tugas Umum',
+                    'dokumentasi' => 'Dokumentasi',
                 ],
                 'pengiriman' => [
                     'semua' => 'Semua Tugas',
                     'pengiriman' => 'Pengiriman',
+                    'umum' => 'Tugas Umum',
+                    'dokumentasi' => 'Dokumentasi',
                 ],
                 default => [
                     'semua' => 'Semua Tugas',
@@ -180,6 +188,8 @@ class EmployeeController extends Controller
                     'persiapan_bahan' => 'Persiapan Bahan',
                     'packing_pesanan' => 'Packing',
                     'pengiriman' => 'Pengiriman',
+                    'umum' => 'Tugas Umum',
+                    'dokumentasi' => 'Dokumentasi',
                 ],
             };
 
@@ -424,17 +434,39 @@ class EmployeeController extends Controller
         return back()->with('success', "Nota pembelian {$purchase->purchase_number} berhasil dicatat. Stok akan diperbarui setelah penerimaan dikonfirmasi Juru Masak.");
     }
 
-    public function qualityControl()
+    public function qualityControl(Request $request)
     {
         $queue = fn ($query) => $query->where('status', 'packing')
             ->orWhereHas('qualityCheck', fn ($qc) => $qc->where('result', 'needs_rework'));
 
-        $orders = Order::with(['items.product', 'qualityCheck.checkedBy'])
+        $activeStatus = (string) $request->query('status', '');
+        $selectedDate = trim((string) $request->query('date', ''));
+        if ($selectedDate !== '' && ! preg_match('/^\d{4}-\d{2}-\d{2}$/', $selectedDate)) {
+            $selectedDate = '';
+        }
+
+        $ordersQuery = Order::with(['items.product', 'qualityCheck.checkedBy'])
             ->where(fn ($query) => $query->where('status', 'packing')
-                ->orWhereHas('qualityCheck', fn ($qc) => $qc->whereIn('result', ['pending', 'needs_rework', 'passed'])))
+                ->orWhereHas('qualityCheck', fn ($qc) => $qc->whereIn('result', ['pending', 'needs_rework', 'passed'])));
+
+        if ($activeStatus === 'waiting') {
+            $ordersQuery->where('status', 'packing')->where(fn ($query) => $query
+                ->whereDoesntHave('qualityCheck')->orWhereHas('qualityCheck', fn ($qc) => $qc->where('result', 'pending')));
+        } elseif ($activeStatus === 'rework') {
+            $ordersQuery->whereHas('qualityCheck', fn ($qc) => $qc->where('result', 'needs_rework'));
+        } elseif ($activeStatus === 'passed') {
+            $ordersQuery->whereHas('qualityCheck', fn ($qc) => $qc->where('result', 'passed'));
+        }
+
+        if ($selectedDate !== '') {
+            $ordersQuery->whereDate('delivery_date', $selectedDate);
+        }
+
+        $orders = $ordersQuery
             ->orderByRaw("CASE WHEN status = 'packing' OR id IN (SELECT order_id FROM order_quality_checks WHERE result = 'needs_rework') THEN 0 ELSE 1 END")
             ->orderBy('delivery_date')
-            ->paginate(12);
+            ->paginate(12)
+            ->withQueryString();
 
         $stats = [
             'total' => Order::where($queue)->count(),
@@ -444,13 +476,20 @@ class EmployeeController extends Controller
             'rework' => OrderQualityCheck::where('result', 'needs_rework')->count(),
         ];
 
-        return view('employee.quality-control', compact('orders', 'stats'));
+        $todayDate = now('Asia/Jakarta')->toDateString();
+
+        return view('employee.quality-control', compact('orders', 'stats', 'todayDate', 'activeStatus', 'selectedDate'));
     }
 
     public function storeQualityControl(Request $request, Order $order)
     {
         $this->authorize('review', $order);
         $decision = $request->input('decision');
+        if ($decision === 'pass' && $order->status !== 'packing') {
+            throw ValidationException::withMessages([
+                'decision' => 'Pesanan masih diperbaiki di dapur. Tunggu Juru Masak mengubah status kembali ke Packing sebelum meloloskan QC.',
+            ]);
+        }
         $rules = [
             'decision' => ['required', 'in:save,pass,rework'],
             'notes' => [$decision === 'rework' ? 'required' : 'nullable', 'string', $decision === 'rework' ? 'min:4' : 'max:1000', 'max:1000'],
@@ -490,6 +529,9 @@ class EmployeeController extends Controller
 
             if ($result === 'passed') {
                 $this->orderService->updateOrderStatus($order, 'siap_dikirim', 'Checklist QC selesai dan dinyatakan lolos.', auth()->id());
+                EmployeeTask::where('order_id', $order->id)
+                    ->where('task_type', 'packing_pesanan')
+                    ->update(['status' => 'siap_dikirim', 'completed_at' => now()]);
                 $couriers = User::where('role', 'karyawan')->where('employee_type', 'pengiriman')->where('is_active', true)->get();
                 if ($couriers->isNotEmpty()) {
                     $deliveryTask = EmployeeTask::where('order_id', $order->id)->where('task_type', 'pengiriman')->first();

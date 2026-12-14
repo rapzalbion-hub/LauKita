@@ -9,9 +9,6 @@
             <span class="inline-flex w-fit items-center rounded-full border border-forest-200 bg-cream-50 px-3 py-1.5 text-xs font-bold text-forest-800">{{ now()->timezone('Asia/Jakarta')->translatedFormat('l, d F Y') }}</span>
         </header>
 
-        @if(session('success'))<div role="status" class="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-900">{{ session('success') }}</div>@endif
-        @if($errors->any())<div role="alert" class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-900"><p class="font-bold">Perubahan belum tersimpan.</p><ul class="mt-1 list-inside list-disc">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>@endif
-
         <section aria-label="Ringkasan pengiriman" class="grid min-w-0 grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5">
             @foreach([
                 ['label' => 'Total Tugas', 'value' => $stats['total'], 'tone' => 'border-forest-100 bg-white text-dark-brown'],
