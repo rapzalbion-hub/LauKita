@@ -15,10 +15,20 @@ class Setting extends Model
         'label',
     ];
 
+    protected static function booted(): void
+    {
+        static::saved(fn () => Cache::store('array')->forget('settings.all'));
+        static::deleted(fn () => Cache::store('array')->forget('settings.all'));
+    }
+
     public static function getValue(string $key, mixed $default = null): mixed
     {
         try {
-            $setting = static::where('key', $key)->first();
+            $settings = Cache::store('array')->rememberForever('settings.all', function () {
+                return static::all()->keyBy('key');
+            });
+
+            $setting = $settings->get($key);
             if (! $setting) {
                 return $default;
             }
@@ -50,6 +60,7 @@ class Setting extends Model
         );
 
         Cache::forget("setting.{$key}");
+        Cache::store('array')->forget('settings.all');
 
         return $setting;
     }
