@@ -165,7 +165,39 @@
                 </form>
             </div>
 
-            <div class="mt-4 overflow-x-auto">
+            <div class="mt-4 space-y-3 md:hidden">
+                @forelse($orders as $order)
+                    <article class="rounded-xl border border-[#EADCCB] bg-[#FFFCF7] p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-sm text-[#402719]">{{ $order->order_number }}</p>
+                                <p class="text-xs font-semibold text-[#402719]">{{ $order->customer_name }}</p>
+                                <p class="text-xs tabular-nums text-[#70472F]">{{ $order->customer_whatsapp }}</p>
+                            </div>
+                            @if(! $order->confirmed_at && in_array($order->status, ['pesanan_dibuat', 'menunggu_dp'], true))
+                                <span class="inline-flex rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-bold text-sky-900">Perlu konfirmasi</span>
+                            @endif
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <x-status-badge :status="$order->status" :label="$order->status_label" />
+                            <x-status-badge :status="$order->payment_status" :label="$order->payment_status_label" />
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0E5D9] pt-2.5 text-xs">
+                            <div class="tabular-nums text-[#70472F]">
+                                <p class="font-bold text-[#402719]">{{ $order->delivery_date->translatedFormat('d M Y') }} &middot; {{ $order->total_boxes }} box @if($order->total_tumpeng > 0)+ {{ $order->total_tumpeng }} tumpeng @endif</p>
+                                <p>Total Rp{{ number_format((float) $order->total_amount, 0, ',', '.') }} &middot; Sisa Rp{{ number_format((float) $order->remaining_amount, 0, ',', '.') }}</p>
+                            </div>
+                            <a class="btn-forest-outline inline-flex min-h-10 items-center px-3.5 py-1.5 text-xs font-bold" href="{{ route('employee.admin.orders.show', $order) }}">
+                                Detail
+                            </a>
+                        </div>
+                    </article>
+                @empty
+                    <p class="py-8 text-center text-sm text-[#70472F]">Tidak ada pesanan yang cocok dengan filter saat ini.</p>
+                @endforelse
+            </div>
+
+            <div class="mt-4 hidden overflow-x-auto md:block">
                 <table class="w-full min-w-[780px] text-left text-sm">
                     <thead class="bg-[#FFF7EC] text-xs uppercase tracking-wide text-[#70472F]">
                         <tr>

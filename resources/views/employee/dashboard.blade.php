@@ -1,7 +1,7 @@
 <x-dashboard-layout :title="$pageTitle" role="karyawan" subtitle="Daftar penugasan belanja bahan, input nota, packing pesanan, dan pengiriman.">
     <x-slot:headerActions>
         <div class="flex flex-wrap items-center gap-2">
-            <form method="GET" action="{{ route('employee.dashboard') }}" class="flex items-center gap-2">
+            <form method="GET" action="{{ route('employee.dashboard') }}" class="flex w-full items-center gap-2 sm:w-auto">
                 <input type="hidden" name="type" value="{{ $filterType }}">
                 <label for="employee-task-date" class="sr-only">Pilih Tanggal Tugas</label>
                 <input type="date"
@@ -9,8 +9,8 @@
                        name="date"
                        value="{{ $selectedDate }}"
                        onchange="this.form.submit()"
-                       class="input-catering w-auto py-1.5 text-xs font-bold">
-                <button type="submit" class="btn-forest py-2 px-3.5 text-xs whitespace-nowrap">
+                       class="input-catering min-w-0 flex-1 sm:w-auto py-2 text-xs font-bold">
+                <button type="submit" class="btn-forest min-h-11 shrink-0 py-2 px-3.5 text-xs whitespace-nowrap">
                     Pilih Tanggal
                 </button>
             </form>
@@ -608,7 +608,52 @@
                 </div>
             </div>
 
-            <div class="mt-4 overflow-x-auto">
+            <div class="mt-4 space-y-3 md:hidden">
+                @forelse(($recentPurchases ?? collect()) as $pur)
+                    @php
+                        [$purLabel, $purClass] = match ($pur->status) {
+                            'awaiting_receipt' => ['Menunggu Diterima Dapur', 'bg-amber-100 text-amber-900'],
+                            'received', 'completed' => ['Sudah Diterima Dapur', 'bg-emerald-100 text-emerald-900'],
+                            default => [ucfirst(str_replace('_', ' ', (string) $pur->status)), 'bg-slate-100 text-slate-800'],
+                        };
+                    @endphp
+                    <article class="rounded-xl border border-[#EADCCB] bg-[#FFFCF7] p-3.5 space-y-2.5">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-extrabold text-sm text-[#402719]">{{ $pur->purchase_number }}</p>
+                                <p class="text-xs text-[#70472F] tabular-nums">{{ $pur->purchase_date?->translatedFormat('d M Y') }} &middot; {{ strtoupper(str_replace('_', ' ', (string) $pur->payment_method)) }}</p>
+                            </div>
+                            <span class="inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold {{ $purClass }}">{{ $purLabel }}</span>
+                        </div>
+                        <div class="text-xs text-[#402719]">
+                            <p class="font-bold">{{ $pur->supplier?->name ?? 'Pasar / Supplier Umum' }}</p>
+                            <p class="mt-0.5 text-[#70472F] leading-relaxed">
+                                {{ $pur->items->map(fn ($i) => ($i->ingredient?->name ?? 'Bahan') . ' ' . number_format((float) $i->quantity, 2, ',', '.') . ' ' . ($i->ingredient?->unit?->symbol ?? ''))->implode(', ') }}
+                            </p>
+                            @if($pur->notes)
+                                <p class="mt-1 text-[11px] italic text-[#70472F]">Catatan: {{ $pur->notes }}</p>
+                            @endif
+                        </div>
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0E5D9] pt-2.5">
+                            <p class="text-sm font-extrabold tabular-nums text-[#402719]">Rp{{ number_format((float) $pur->total_amount, 0, ',', '.') }}</p>
+                            @if($pur->receipt_photo_path)
+                                <a href="{{ \App\Services\MediaStorage::url($pur->receipt_photo_path) }}"
+                                   target="_blank"
+                                   rel="noopener noreferrer"
+                                   class="btn-neutral inline-flex min-h-10 items-center px-3 py-1.5 text-xs font-bold">
+                                    Lihat Nota
+                                </a>
+                            @else
+                                <span class="text-xs text-slate-400">Tanpa foto nota</span>
+                            @endif
+                        </div>
+                    </article>
+                @empty
+                    <p class="py-6 text-center text-sm text-[#70472F]">Belum ada riwayat nota belanja yang tercatat.</p>
+                @endforelse
+            </div>
+
+            <div class="mt-4 hidden overflow-x-auto md:block">
                 <table class="w-full min-w-[760px] text-left text-sm">
                     <thead class="bg-[#FFF7EC] text-xs uppercase tracking-wide text-[#70472F]">
                         <tr>

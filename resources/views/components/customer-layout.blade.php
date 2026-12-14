@@ -137,6 +137,17 @@
     </header>
 
     <!-- Feedback Banners -->
+    @if(session('info'))
+        <div class="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6" role="status">
+            <div class="flex items-center justify-between gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-950">
+                <div class="flex items-center gap-2.5">
+                    <x-icon name="alert" class="h-5 w-5 text-amber-700 shrink-0" />
+                    <span>{{ session('info') }}</span>
+                </div>
+            </div>
+        </div>
+    @endif
+
     @if(session('success'))
         <div class="mx-auto mt-4 w-full max-w-6xl px-4 sm:px-6" role="status">
             <div class="flex items-center justify-between gap-3 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-950">

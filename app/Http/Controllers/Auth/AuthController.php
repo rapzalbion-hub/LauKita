@@ -85,7 +85,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('home')->with('success', 'Akun pelanggan berhasil dibuat.');
+        return redirect()->intended(route('home'))->with('success', 'Akun pelanggan berhasil dibuat.');
     }
 
     public function logout(Request $request)
@@ -124,6 +124,6 @@ class AuthController extends Controller
             return redirect()->route('employee.dashboard');
         }
 
-        return redirect()->route('home');
+        return redirect()->intended(route('home'));
     }
 }

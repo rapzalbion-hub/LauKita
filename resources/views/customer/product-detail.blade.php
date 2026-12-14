@@ -80,6 +80,12 @@
                             </div>
                         </div>
 
+                        @guest
+                            <p class="rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs font-semibold text-amber-950">
+                                Silakan <a href="{{ route('login') }}" class="underline font-bold">masuk</a> atau <a href="{{ route('register') }}" class="underline font-bold">daftar akun pelanggan</a> terlebih dahulu untuk melanjutkan pemesanan.
+                            </p>
+                        @endguest
+
                         <div class="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:gap-3">
                             <button type="submit" name="redirect_to" value="checkout" class="btn-forest min-h-11 w-full justify-center sm:flex-1">
                                 <span>Pesan Sekarang</span>

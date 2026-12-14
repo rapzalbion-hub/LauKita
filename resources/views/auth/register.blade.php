@@ -2,7 +2,7 @@
     <div class="mx-auto max-w-md px-4 py-12 sm:px-6">
         <div class="card-surface p-6 sm:p-8">
             <h1 class="text-xl font-extrabold text-slate-900">Buat Akun Pelanggan</h1>
-            <p class="mt-1 text-sm text-slate-600">Anda tetap dapat memesan tanpa akun, atau buat akun untuk menyimpan riwayat pesanan.</p>
+            <p class="mt-1 text-sm text-slate-600">Buat akun pelanggan untuk memesan katering, menyimpan alamat, dan memantau riwayat pesanan Anda.</p>
 
             <form method="POST" action="{{ route('register.submit') }}" class="mt-6 space-y-4">
                 @csrf
@@ -35,6 +35,10 @@
                     <span>Daftar Akun</span>
                 </button>
             </form>
+
+            <p class="mt-5 text-center text-sm text-slate-600">
+                Sudah punya akun? <a href="{{ route('login') }}" class="font-bold text-forest-800 hover:underline">Masuk di sini</a>
+            </p>
         </div>
     </div>
 </x-customer-layout>

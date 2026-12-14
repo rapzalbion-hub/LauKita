@@ -16,36 +16,39 @@ use App\Http\Controllers\Owner\OwnerOrderController;
 use App\Http\Controllers\StorefrontController;
 use Illuminate\Support\Facades\Route;
 
-// Public Customer Storefront Routes
+// Public Customer Storefront Routes (browsing & tracking only)
 Route::get('/', [StorefrontController::class, 'home'])->name('home');
 Route::get('/menu', [StorefrontController::class, 'menu'])->name('menu.index');
 Route::get('/menu/{slug}', [StorefrontController::class, 'showProduct'])->name('menu.show');
-
-Route::get('/cart', [StorefrontController::class, 'cart'])->name('cart.index');
-Route::post('/cart/add', [StorefrontController::class, 'addToCart'])->name('cart.add');
-Route::put('/cart/update', [StorefrontController::class, 'updateCart'])->name('cart.update');
-Route::delete('/cart/{productId}', [StorefrontController::class, 'removeFromCart'])->name('cart.remove');
-
-Route::get('/checkout', [CheckoutController::class, 'stepMenu'])->name('checkout.index');
-Route::post('/checkout/menu', [CheckoutController::class, 'storeMenu'])->name('checkout.menu.store');
-Route::get('/checkout/schedule', [CheckoutController::class, 'stepSchedule'])->name('checkout.schedule');
-Route::get('/checkout/calendar-availability', [CheckoutController::class, 'calendarAvailability'])->name('checkout.calendar-availability');
-Route::post('/checkout/schedule', [CheckoutController::class, 'storeSchedule'])->name('checkout.schedule.store');
-Route::get('/checkout/address', [CheckoutController::class, 'stepAddress'])->name('checkout.address');
-Route::post('/checkout/address', [CheckoutController::class, 'storeAddress'])->name('checkout.address.store');
-Route::get('/checkout/payment', [CheckoutController::class, 'stepPayment'])->name('checkout.payment');
-Route::post('/checkout/confirm', [CheckoutController::class, 'confirmOrder'])->middleware('throttle:20,1')->name('checkout.confirm');
-Route::get('/checkout/success/{orderNumber}', [CheckoutController::class, 'success'])->name('checkout.success');
-
-Route::get('/checkout/capacity', [StorefrontController::class, 'checkCapacity'])->name('checkout.capacity');
-Route::post('/checkout', [StorefrontController::class, 'storeCheckout'])->middleware('throttle:30,1')->name('checkout.store');
-
-Route::get('/payment/{orderNumber}', [StorefrontController::class, 'showPayment'])->name('payment.show');
-Route::post('/payment/{orderNumber}', [StorefrontController::class, 'submitPayment'])->middleware('throttle:20,1')->name('payment.submit');
-
 Route::get('/tracking', [StorefrontController::class, 'tracking'])->name('tracking.index');
-Route::get('/orders/{orderNumber}/invoice', [StorefrontController::class, 'downloadInvoice'])->name('customer.orders.invoice');
-Route::post('/orders/{order}/cancel', [StorefrontController::class, 'cancelCustomerOrder'])->name('customer.orders.cancel');
+
+// Authenticated Customer Ordering, Cart, Checkout & Payment Routes
+Route::middleware('auth')->group(function () {
+    Route::get('/cart', [StorefrontController::class, 'cart'])->name('cart.index');
+    Route::post('/cart/add', [StorefrontController::class, 'addToCart'])->name('cart.add');
+    Route::put('/cart/update', [StorefrontController::class, 'updateCart'])->name('cart.update');
+    Route::delete('/cart/{productId}', [StorefrontController::class, 'removeFromCart'])->name('cart.remove');
+
+    Route::get('/checkout', [CheckoutController::class, 'stepMenu'])->name('checkout.index');
+    Route::post('/checkout/menu', [CheckoutController::class, 'storeMenu'])->name('checkout.menu.store');
+    Route::get('/checkout/schedule', [CheckoutController::class, 'stepSchedule'])->name('checkout.schedule');
+    Route::get('/checkout/calendar-availability', [CheckoutController::class, 'calendarAvailability'])->name('checkout.calendar-availability');
+    Route::post('/checkout/schedule', [CheckoutController::class, 'storeSchedule'])->name('checkout.schedule.store');
+    Route::get('/checkout/address', [CheckoutController::class, 'stepAddress'])->name('checkout.address');
+    Route::post('/checkout/address', [CheckoutController::class, 'storeAddress'])->name('checkout.address.store');
+    Route::get('/checkout/payment', [CheckoutController::class, 'stepPayment'])->name('checkout.payment');
+    Route::post('/checkout/confirm', [CheckoutController::class, 'confirmOrder'])->middleware('throttle:20,1')->name('checkout.confirm');
+    Route::get('/checkout/success/{orderNumber}', [CheckoutController::class, 'success'])->name('checkout.success');
+
+    Route::get('/checkout/capacity', [StorefrontController::class, 'checkCapacity'])->name('checkout.capacity');
+    Route::post('/checkout', [StorefrontController::class, 'storeCheckout'])->middleware('throttle:30,1')->name('checkout.store');
+
+    Route::get('/payment/{orderNumber}', [StorefrontController::class, 'showPayment'])->name('payment.show');
+    Route::post('/payment/{orderNumber}', [StorefrontController::class, 'submitPayment'])->middleware('throttle:20,1')->name('payment.submit');
+
+    Route::get('/orders/{orderNumber}/invoice', [StorefrontController::class, 'downloadInvoice'])->name('customer.orders.invoice');
+    Route::post('/orders/{order}/cancel', [StorefrontController::class, 'cancelCustomerOrder'])->name('customer.orders.cancel');
+});
 
 // Auth Routes
 Route::middleware('guest')->group(function () {
