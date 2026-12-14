@@ -51,12 +51,18 @@ class MediaStorage
             ->post("{$baseUrl}/storage/v1/object/{$bucket}/{$cleanPath}");
 
         if (! $response->successful()) {
+            $detail = trim((string) ($response->json('message') ?? $response->json('error') ?? ''));
+
             if (env('VERCEL')) {
                 error_log('LAUKITA_STORAGE_ERROR: HTTP ' . $response->status() . ' | ' . $response->body());
             }
 
+            $suffix = $detail !== ''
+                ? ' (HTTP ' . $response->status() . ': ' . Str::limit($detail, 140) . ')'
+                : ' (HTTP ' . $response->status() . ')';
+
             throw ValidationException::withMessages([
-                'file' => 'Gagal mengunggah file ke penyimpanan cloud (HTTP ' . $response->status() . '). Silakan coba lagi.',
+                'file' => 'Gagal mengunggah file ke penyimpanan cloud' . $suffix . '. Silakan coba lagi.',
             ]);
         }
 
