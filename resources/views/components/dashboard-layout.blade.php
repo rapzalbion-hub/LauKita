@@ -135,12 +135,12 @@
     <title>{{ $title }} - {{ $appName }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="h-screen h-[100dvh] overflow-hidden bg-cream-100 text-slate-900 overscroll-none" x-data="{ sidebarOpen: false, sidebarCollapsed: false, scrollToDashboardSection(id) { const scroller = document.querySelector('.dashboard-scroll'); const target = document.getElementById(id); if (!scroller || !target) return; const top = scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top; scroller.scrollTo({ top, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); } }">
+<body class="min-h-[100dvh] overflow-x-hidden lg:h-screen lg:h-[100dvh] lg:overflow-hidden bg-cream-100 text-slate-900 overscroll-none" x-data="{ sidebarOpen: false, sidebarCollapsed: false, scrollToDashboardSection(id) { const scroller = document.querySelector('.dashboard-scroll'); const target = document.getElementById(id); if (!target) return; const behavior = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'; if (window.innerWidth >= 1024 && scroller) { const top = scroller.scrollTop + target.getBoundingClientRect().top - scroller.getBoundingClientRect().top; scroller.scrollTo({ top, behavior }); } else { target.scrollIntoView({ behavior, block: 'start' }); } } }">
     <a href="#dashboard-main" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-forest-900 focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white">
         Langsung ke area kerja
     </a>
 
-    <div class="flex h-full overflow-hidden">
+    <div class="flex min-h-[100dvh] lg:h-full lg:overflow-hidden">
         <!-- Mobile Sidebar Backdrop -->
         <div x-show="sidebarOpen"
              @click="sidebarOpen = false"
@@ -288,38 +288,40 @@
         </aside>
 
         <!-- Main Workspace Column -->
-        <div class="flex flex-1 flex-col min-w-0 h-full overflow-hidden">
+        <div class="flex flex-1 flex-col min-w-0 lg:h-full lg:overflow-hidden">
             <!-- Topbar -->
             <header class="relative z-30 flex min-h-[72px] shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
-                <div class="flex items-center gap-3">
+                <div class="flex w-full min-w-0 items-start gap-3 lg:w-auto lg:items-center">
                     <button type="button"
                             @click="sidebarOpen = true"
                             aria-label="Buka menu sidebar"
                             aria-controls="internal-sidebar"
                             :aria-expanded="sidebarOpen.toString()"
-                            class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-800 lg:hidden">
+                            class="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-800 lg:hidden">
                         <x-icon name="menu" class="h-5 w-5" />
                     </button>
-                    <div>
-                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900">{{ $title }}</h1>
+                    <div class="min-w-0 flex-1">
+                        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight text-slate-900 leading-snug">{{ $title }}</h1>
                         @if($subtitle)
-                            <p class="text-xs sm:text-sm font-medium text-slate-600">{{ $subtitle }}</p>
+                            <p class="mt-0.5 text-xs sm:text-sm font-medium text-slate-600 leading-relaxed">{{ $subtitle }}</p>
                         @endif
                     </div>
                 </div>
 
-                <div class="flex w-full min-w-0 items-center justify-between gap-2 lg:w-auto lg:justify-end">
+                <div class="flex w-full min-w-0 flex-col gap-2.5 lg:w-auto lg:flex-row lg:flex-wrap lg:items-center lg:justify-end">
                     @if(in_array($effectiveRole, ['karyawan', 'juru_masak'], true) && $user)
-                        <div class="flex min-w-0 items-center gap-2 rounded-xl border border-cream-200 bg-cream-50 px-2.5 py-1.5 sm:px-3">
+                        <div class="flex w-full min-w-0 items-center gap-2.5 rounded-xl border border-cream-200 bg-cream-50 px-3 py-2 lg:w-auto">
                             <span aria-hidden="true" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-soft-orange text-xs font-extrabold text-dark-brown">{{ strtoupper(substr($user->name, 0, 2)) }}</span>
                             <div class="min-w-0 leading-tight">
-                                <p class="max-w-[10rem] truncate text-sm font-bold text-dark-brown sm:max-w-[15rem]">{{ $user->name }}</p>
-                                <p class="max-w-[10rem] truncate text-[11px] font-medium text-slate-600 sm:max-w-[15rem]">{{ $staffRoleLabel }}</p>
+                                <p class="truncate text-sm font-bold text-dark-brown lg:max-w-[14rem]">{{ $user->name }}</p>
+                                <p class="truncate text-[11px] font-medium text-slate-600 lg:max-w-[14rem]">{{ $staffRoleLabel }}</p>
                             </div>
                         </div>
                     @endif
                     @isset($headerActions)
-                        {{ $headerActions }}
+                        <div class="w-full min-w-0 lg:w-auto">
+                            {{ $headerActions }}
+                        </div>
                     @else
                         <span class="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-cream-100 px-3 py-1.5 text-xs font-semibold text-slate-700">
                             <x-icon name="calendar" class="h-4 w-4 text-forest-800" />
@@ -330,7 +332,7 @@
             </header>
 
             <!-- Scrollable Content Wrapper -->
-            <div class="dashboard-scroll min-h-0 flex-1 overflow-y-auto overscroll-none">
+            <div class="dashboard-scroll min-w-0 lg:min-h-0 lg:flex-1 lg:overflow-y-auto overscroll-none">
                 <!-- Alerts -->
                 <div class="px-4 sm:px-6">
                     @if(session('success'))
@@ -356,7 +358,7 @@
                 </div>
 
                 <!-- Page Body -->
-                <main id="dashboard-main" class="p-4 sm:p-6">
+                <main id="dashboard-main" class="p-4 pb-[calc(2.5rem+env(safe-area-inset-bottom))] sm:p-6 lg:pb-8">
                     {{ $slot }}
                 </main>
             </div>
