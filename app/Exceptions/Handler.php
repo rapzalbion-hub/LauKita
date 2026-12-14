@@ -24,7 +24,9 @@ class Handler extends ExceptionHandler
     public function register(): void
     {
         $this->reportable(function (Throwable $e) {
-            //
+            if (env('VERCEL')) {
+                error_log('LAUKITA_ERROR: ' . get_class($e) . ' | ' . $e->getMessage() . ' @ ' . basename($e->getFile()) . ':' . $e->getLine());
+            }
         });
     }
 }
