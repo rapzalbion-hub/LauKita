@@ -76,24 +76,24 @@
 
     $employeeNav = match($user?->employee_type) {
         'admin_pesanan' => [
+        ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
             ['label' => 'Pesanan & Pembayaran', 'route' => 'employee.admin.orders.index', 'active' => ['employee.admin.orders.index', 'employee.admin.orders.show'], 'icon' => 'orders', 'badge' => $employeeAdminBadge, 'badgeLabel' => 'perlu ditindaklanjuti'],
             ['label' => 'Cek Kapasitas', 'route' => 'employee.admin.capacity.index', 'active' => 'employee.admin.capacity.*', 'icon' => 'calendar'],
             ['label' => 'Input Pesanan Manual', 'route' => 'employee.admin.orders.create', 'active' => 'employee.admin.orders.create', 'icon' => 'plus'],
-            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
         ],
         'pengadaan' => [
+        ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'orders', 'query' => array_merge($activeDateQuery, ['type' => 'umum']), 'matchTypes' => ['umum', 'dokumentasi']],
             ['label' => 'Tugas Pengadaan', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'excludeTypes' => ['belanja_bahan', 'umum', 'dokumentasi']],
             ['label' => 'Belanja & Nota', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'cart', 'query' => array_merge($activeDateQuery, ['type' => 'belanja_bahan']), 'matchType' => 'belanja_bahan', 'badge' => $employeeProcurementBadge, 'badgeLabel' => 'bahan ditugaskan belanja'],
-            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'orders', 'query' => array_merge($activeDateQuery, ['type' => 'umum']), 'matchTypes' => ['umum', 'dokumentasi']],
         ],
         'pengiriman' => [
+        ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
             ['label' => 'Tugas Pengiriman', 'route' => 'employee.deliveries.index', 'active' => 'employee.deliveries.*', 'icon' => 'truck', 'badge' => $employeeDeliveryBadge, 'badgeLabel' => 'pengiriman aktif'],
-            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard'],
         ],
         'packing_qc' => [
+        ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'excludeType' => 'packing_pesanan'],
             ['label' => 'Packing & QC', 'route' => 'employee.quality-control.index', 'active' => 'employee.quality-control.*', 'icon' => 'check-circle', 'badge' => $employeeQcBadge, 'badgeLabel' => 'pesanan menunggu QC'],
             ['label' => 'Tugas Packing', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'box', 'query' => array_merge($activeDateQuery, ['type' => 'packing_pesanan']), 'matchType' => 'packing_pesanan'],
-            ['label' => 'Tugas Lain', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => array_merge($activeDateQuery, ['type' => 'semua']), 'excludeType' => 'packing_pesanan'],
         ],
         default => [
         ['label' => 'Dashboard Tugas', 'route' => 'employee.dashboard', 'active' => 'employee.dashboard', 'icon' => 'dashboard', 'query' => ['date' => '7days', 'type' => 'semua'], 'matchRangeOrOther' => true],

@@ -82,7 +82,9 @@
                                 <form method="POST" action="{{ route('employee.admin.payments.verify', $payment) }}">
                                     @csrf
                                     <input type="hidden" name="action" value="approve">
-                                    <button type="submit" class="btn-forest min-h-11 px-4 py-2 text-xs">Verifikasi Pembayaran</button>
+                                    <button type="submit" class="btn-forest min-h-11 px-4 py-2 text-xs">
+                                        {{ $payment->transaction_type === 'dp' && ! $payment->order?->confirmed_at ? 'Verifikasi DP & Kirim ke Dapur' : 'Verifikasi Pembayaran' }}
+                                    </button>
                                 </form>
                                 <button type="button"
                                         @click="rejectOpen = !rejectOpen"

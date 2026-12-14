@@ -291,15 +291,20 @@ class EmployeeOrderController extends Controller
             'notes' => ['required_if:action,reject', 'nullable', 'string', 'min:5', 'max:500'],
         ]);
 
-        $this->paymentService->verifyPayment(
+        $wasUnconfirmed = ! $payment->order?->confirmed_at;
+        $verifiedPayment = $this->paymentService->verifyPayment(
             $payment,
             $validated['action'] === 'approve',
             $validated['notes'] ?? null,
             auth()->id()
         );
 
+        $approvedMessage = $wasUnconfirmed && $verifiedPayment->order?->confirmed_at
+            ? "Pembayaran {$payment->payment_number} diverifikasi dan pesanan langsung diteruskan ke dapur."
+            : "Pembayaran {$payment->payment_number} berhasil diverifikasi.";
+
         return back()->with('success', $validated['action'] === 'approve'
-            ? "Pembayaran {$payment->payment_number} berhasil diverifikasi."
+            ? $approvedMessage
             : "Pembayaran {$payment->payment_number} ditolak; pelanggan diberi alasan penolakan.");
     }
 

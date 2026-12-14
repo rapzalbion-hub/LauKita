@@ -180,8 +180,14 @@ class PaymentService
         }
 
         $newOrderStatus = $order->status;
-        if ($order->confirmed_at && in_array($order->status, ['pesanan_dibuat', 'menunggu_dp', 'dikonfirmasi'], true) && $verifiedPaid >= $dpAmount) {
+        $confirmedAt = $order->confirmed_at;
+        $autoConfirmed = false;
+        if (in_array($order->status, ['pesanan_dibuat', 'menunggu_dp', 'dikonfirmasi'], true) && $verifiedPaid >= $dpAmount && $dpAmount > 0) {
             $newOrderStatus = 'dp_diverifikasi';
+            if (! $confirmedAt) {
+                $confirmedAt = now();
+                $autoConfirmed = true;
+            }
         }
         if ($order->status === 'terkirim' && $remaining <= 0) {
             $newOrderStatus = 'selesai';
@@ -193,16 +199,39 @@ class PaymentService
             'remaining_amount' => $remaining,
             'payment_status' => $paymentStatus,
             'status' => $newOrderStatus,
+            'confirmed_at' => $confirmedAt,
         ]);
 
         if ($latestPayment) {
+            $historyLabel = $paymentStatus === 'lunas'
+                ? ($autoConfirmed ? 'Pelunasan Terverifikasi & Masuk Dapur' : 'Pembayaran Lunas Terverifikasi')
+                : ($autoConfirmed ? 'DP Terverifikasi & Masuk Dapur' : 'DP Terverifikasi');
+
             OrderStatusHistory::create([
                 'order_id' => $order->id,
                 'status' => $newOrderStatus,
-                'label' => $paymentStatus === 'lunas' ? 'Pembayaran Lunas Terverifikasi' : 'DP Terverifikasi',
-                'notes' => "Pembayaran {$latestPayment->payment_number} sebesar Rp" . number_format((float) $latestPayment->amount, 0, ',', '.') . ' telah diverifikasi.',
+                'label' => $historyLabel,
+                'notes' => "Pembayaran {$latestPayment->payment_number} sebesar Rp" . number_format((float) $latestPayment->amount, 0, ',', '.') . ($autoConfirmed ? ' telah diverifikasi; pesanan otomatis dikonfirmasi dan diteruskan ke dapur.' : ' telah diverifikasi.'),
                 'changed_by' => $latestPayment->verified_by ?? auth()->id(),
             ]);
+        }
+
+        if ($autoConfirmed) {
+            AuditLog::record(
+                'order.confirmed',
+                "Pesanan {$order->order_number} otomatis dikonfirmasi ke dapur saat verifikasi DP",
+                $order
+            );
+
+            $chefs = User::where('role', 'juru_masak')->where('is_active', true)->get();
+            if ($chefs->isNotEmpty()) {
+                Notification::send($chefs, new CateringDatabaseNotification(
+                    'Pesanan baru siap dimasak',
+                    "Pesanan {$order->order_number} ({$order->total_boxes} box) sudah terverifikasi DP dan masuk jadwal produksi.",
+                    'pesanan_dikonfirmasi',
+                    '/kitchen'
+                ));
+            }
         }
 
         if ($previousStatus !== 'selesai' && $newOrderStatus === 'selesai' && $order->user) {

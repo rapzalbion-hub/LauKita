@@ -135,10 +135,15 @@ class OwnerOrderController extends Controller
         ]);
 
         $approved = ($validated['action'] ?? 'approve') === 'approve';
-        $this->paymentService->verifyPayment($payment, $approved, $validated['notes'] ?? null);
+        $wasUnconfirmed = ! $payment->order?->confirmed_at;
+        $verifiedPayment = $this->paymentService->verifyPayment($payment, $approved, $validated['notes'] ?? null);
+
+        $approvedMessage = $wasUnconfirmed && $verifiedPayment->order?->confirmed_at
+            ? "Pembayaran {$payment->payment_number} diverifikasi dan pesanan langsung diteruskan ke dapur."
+            : "Pembayaran {$payment->payment_number} berhasil diverifikasi.";
 
         return back()->with('success', $approved
-            ? "Pembayaran {$payment->payment_number} berhasil diverifikasi."
+            ? $approvedMessage
             : "Pembayaran {$payment->payment_number} telah ditolak dan alasan dikirim ke pelanggan.");
     }
 

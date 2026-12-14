@@ -67,7 +67,7 @@ class Order extends Model
         return [
             'pesanan_dibuat' => 'Pesanan dibuat',
             'menunggu_dp' => 'Menunggu DP',
-            'dp_diverifikasi' => 'DP diverifikasi',
+            'dp_diverifikasi' => 'Dikonfirmasi (Siap Masak)',
             'dikonfirmasi' => 'Pesanan dikonfirmasi',
             'dalam_produksi' => 'Dalam produksi',
             'packing' => 'Packing',

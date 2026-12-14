@@ -4,7 +4,8 @@
     $text = $label ?? match($status) {
         'pesanan_dibuat' => 'Pesanan dibuat',
         'menunggu_dp', 'belum_bayar', 'dp_menunggu_verifikasi', 'pending' => 'Menunggu DP',
-        'dp_diverifikasi', 'dp_terverifikasi' => 'DP diterima',
+        'dp_diverifikasi' => 'Dikonfirmasi (Siap Masak)',
+        'dp_terverifikasi' => 'DP terverifikasi',
         'dikonfirmasi', 'tersedia', 'verified', 'completed', 'selesai', 'lunas' => match($status) {
             'dikonfirmasi' => 'Dikonfirmasi',
             'tersedia' => 'Tersedia',

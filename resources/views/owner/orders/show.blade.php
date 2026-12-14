@@ -204,7 +204,9 @@
                                         <form method="POST" action="{{ route('owner.payments.verify', $pay->id) }}">
                                             @csrf
                                             <input type="hidden" name="action" value="approve">
-                                            <button type="submit" class="btn-forest px-3.5 py-2 text-xs">Verifikasi</button>
+                                            <button type="submit" class="btn-forest px-3.5 py-2 text-xs">
+                                                {{ $pay->transaction_type === 'dp' && ! $order->confirmed_at ? 'Verifikasi DP & Kirim ke Dapur' : 'Verifikasi' }}
+                                            </button>
                                         </form>
                                         <button type="button"
                                                 @click="rejectPayOpen = !rejectPayOpen"
