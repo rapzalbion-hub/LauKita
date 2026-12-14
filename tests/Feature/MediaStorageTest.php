@@ -78,6 +78,29 @@ class MediaStorageTest extends TestCase
         });
     }
 
+    public function test_supabase_storage_with_sb_secret_key_uses_apikey_without_bearer_header(): void
+    {
+        config([
+            'filesystems.supabase.url' => 'https://demo.supabase.co',
+            'filesystems.supabase.service_role_key' => 'sb_secret_test_key_123',
+            'filesystems.supabase.bucket' => 'laukita-media',
+        ]);
+
+        Http::fake([
+            'https://demo.supabase.co/storage/v1/object/laukita-media/*' => Http::response(['Key' => 'laukita-media/settings/qris/ok.png'], 200),
+        ]);
+
+        $path = MediaStorage::store(UploadedFile::fake()->image('qris.png'), 'settings/qris');
+
+        Http::assertSent(function (Request $request) use ($path) {
+            return $request->method() === 'POST'
+                && $request->url() === 'https://demo.supabase.co/storage/v1/object/laukita-media/' . $path
+                && $request->hasHeader('apikey', 'sb_secret_test_key_123')
+                && ! $request->hasHeader('Authorization')
+                && $request->hasHeader('x-upsert', 'true');
+        });
+    }
+
     public function test_supabase_upload_failure_throws_validation_exception(): void
     {
         config([

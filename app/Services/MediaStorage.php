@@ -41,22 +41,22 @@ class MediaStorage
             return $cleanPath;
         }
 
-        $baseUrl = rtrim((string) config('filesystems.supabase.url'), '/');
-        $key = (string) config('filesystems.supabase.service_role_key');
-        $bucket = trim((string) config('filesystems.supabase.bucket'), '/');
+        $baseUrl = rtrim(trim((string) config('filesystems.supabase.url')), '/');
+        $key = trim((string) config('filesystems.supabase.service_role_key'));
+        $bucket = trim((string) config('filesystems.supabase.bucket'), " \t\n\r\0\x0B/");
 
         $response = Http::timeout(20)
-            ->withHeaders([
-                'Authorization' => 'Bearer ' . $key,
-                'apikey' => $key,
-                'x-upsert' => 'true',
-            ])
+            ->withHeaders(self::supabaseHeaders($key, ['x-upsert' => 'true']))
             ->withBody($contents, $mimeType)
             ->post("{$baseUrl}/storage/v1/object/{$bucket}/{$cleanPath}");
 
         if (! $response->successful()) {
+            if (env('VERCEL')) {
+                error_log('LAUKITA_STORAGE_ERROR: HTTP ' . $response->status() . ' | ' . $response->body());
+            }
+
             throw ValidationException::withMessages([
-                'file' => 'Gagal mengunggah file ke penyimpanan cloud. Silakan coba lagi.',
+                'file' => 'Gagal mengunggah file ke penyimpanan cloud (HTTP ' . $response->status() . '). Silakan coba lagi.',
             ]);
         }
 
@@ -77,16 +77,27 @@ class MediaStorage
             return;
         }
 
-        $baseUrl = rtrim((string) config('filesystems.supabase.url'), '/');
-        $key = (string) config('filesystems.supabase.service_role_key');
-        $bucket = trim((string) config('filesystems.supabase.bucket'), '/');
+        $baseUrl = rtrim(trim((string) config('filesystems.supabase.url')), '/');
+        $key = trim((string) config('filesystems.supabase.service_role_key'));
+        $bucket = trim((string) config('filesystems.supabase.bucket'), " \t\n\r\0\x0B/");
 
         Http::timeout(10)
-            ->withHeaders([
-                'Authorization' => 'Bearer ' . $key,
-                'apikey' => $key,
-            ])
+            ->withHeaders(self::supabaseHeaders($key))
             ->delete("{$baseUrl}/storage/v1/object/{$bucket}/{$cleanPath}");
+    }
+
+    private static function supabaseHeaders(string $key, array $extra = []): array
+    {
+        $headers = array_merge([
+            'apikey' => $key,
+            'User-Agent' => 'LauKita-Server/1.0',
+        ], $extra);
+
+        if (! str_starts_with($key, 'sb_')) {
+            $headers['Authorization'] = 'Bearer ' . $key;
+        }
+
+        return $headers;
     }
 
     public static function exists(?string $path): bool
